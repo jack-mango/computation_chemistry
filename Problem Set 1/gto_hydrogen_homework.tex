@@ -124,7 +124,11 @@ The supplied \texttt{hydrogen\_gto\_exploration.ipynb} is an interactive workspa
 Use atomic units throughout unless a problem explicitly states otherwise. State any optimization settings you change.
 
 \section*{Notation and useful identities}
-Let $\PL_L$ be the vector space of homogeneous Cartesian polynomials of total degree $L$, and let
+Let $\PL_L$ be the vector space of Cartesian polynomials of total degree $L$:
+\[
+P(\bm r)=P(x,y,z)=\sum_{a+b+c=L} c_{abc}\,x^a y^b z^c.
+\]
+Thus every monomial appearing in $P$ has the same total degree $L$. Let
 \[
 \HL_L
 =\left\{P\in\PL_L:\lap P=0\right\}
@@ -186,14 +190,34 @@ A Cartesian shell of total degree $L$ contains all monomials $x^a y^b z^c$ with 
   =2L+1.
   \]
   Explain why this agrees with the number of $m$ values for angular momentum $L$. \hfill [4]
-  \item Verify the dimensions in the decomposition
+  \item Give a general proof of the decomposition
   \[
   \boxed{
   \PL_L
   =\HL_L\oplus r^2\HL_{L-2}\oplus r^4\HL_{L-4}\oplus\cdots
   }
   \]
-  for $L=2$, $L=3$, and $L=4$. State the corresponding angular sectors using spectroscopic labels ($s,p,d,f,g$). \hfill [3]
+  for a general polynomial
+  \[
+  P(x,y,z)=\sum_{a+b+c=L} c_{abc}\,x^a y^b z^c \in \PL_L.
+  \]
+
+  Begin by rewriting $P$ in spherical coordinates. Since each monomial has total degree $L$, each term contributes the same overall radial factor $r^L$; show this explicitly and deduce that
+  \[
+  P(r,\theta,\phi)=r^L p(\theta,\phi),
+  \]
+  for some angular function $p(\theta,\phi)$ on the unit sphere. This is the sense in which elements of $\PL_L$ are homogeneous of degree $L$.
+
+  Make sure to explain why only angular momenta
+  \[
+  l=L,L-2,L-4,\dots
+  \]
+  can appear, and why each corresponding term takes the form $r^{2k}H_{L-2k}(\bm r)$ with $H_{L-2k}\in\HL_{L-2k}$.
+
+  Useful facts to draw on include parity under inversion $\bm r\mapsto -\bm r$, the expansion of a function on the unit sphere in spherical harmonics, and the fact that $r^lY_{lm}(\Omega)$ is a solid harmonic of degree $l$.
+
+  Finally, verify the result explicitly for $L=2$, $L=3$, and $L=4$, and state the corresponding angular sectors using spectroscopic labels ($s,p,d,f,g$).
+  \hfill [3]
 \end{enumerate}
 
 \begin{center}
