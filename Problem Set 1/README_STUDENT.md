@@ -1,5 +1,7 @@
 # Pure Angular Momentum and Gaussian Basis Optimization
 
+Author: Jack Mango
+
 Student package for a derivation-and-coding homework in computational chemistry.
 
 ## Files
@@ -22,27 +24,34 @@ jupyter lab
 
 Then open `hydrogen_gto_exploration.ipynb`. The notebook imports
 `hydrogen_gto_starter.py` and provides skeleton cells corresponding to the
-calculation and plotting parts of Problems 7, 8, and 9. It deliberately does
-not contain completed function calls; inspect the function signatures and
-docstrings in the starter module.
+calculation and plotting parts of Problem 6, plus a scaffold for the code-facing
+part of Problem 7e. The workflow prompts are already laid out there, but the
+chemistry-facing `TODO` functions still need to be implemented in the starter
+module. Inspect the function signatures and docstrings there as you work.
 
 There is no `main()` driver in the starter. Implement reusable functions in
 `hydrogen_gto_starter.py` and use the notebook to run the calculations.
 
-Problem 7 develops the one-through-four primitive hydrogen study and the four
-core figures. Problem 8 extends the calculation through six primitives and adds
-overlap-matrix stability diagnostics based on `cond(S)` and the smallest overlap
-eigenvalue. Problem 9 is an optional spin-orbit extension in a one-electron
-`p` shell.
+Problem 6 develops the one-through-six primitive hydrogen study, including the
+core figures and overlap-matrix stability diagnostics based on the smallest
+overlap eigenvalue `lambda_min(S)` and the overlap-matrix condition number
+`cond(S)`, and it now also includes the near-linear-dependence experiment.
+Problem 7 is a required follow-up: first derive the general same-`l` Gaussian
+overlap, kinetic, and nuclear-attraction matrix elements together with the
+normalization constant, then extend the code to compare the hydrogen `2s` and
+`2p` energies in fixed-`l` Gaussian subspaces, plot the two energy sequences,
+and comment on how the finite-basis results compare with the exact hydrogenic
+Schroedinger prediction `E_2s = E_2p = -1/8 hartree`.
 
 Optimization is done in `log(alpha)` and the coefficients are found from the
-symmetric generalized eigenvalue problem `H c = E S c`.
+symmetric generalized eigenvalue problem `H c = E S c`, where `H` is the
+Hamiltonian matrix and `S` is the overlap matrix.
 
 ## Compiling the assignment source
 
 ```bash
-pdflatex gto_hydrogen_homework.tex
-pdflatex gto_hydrogen_homework.tex
+bash ../scripts/build_problem_set_1_pdf.sh
 ```
 
-The second pass resolves PDF bookmarks and cross-document metadata.
+This uses `latexmk` with a temporary output directory, so auxiliary `.aux`,
+`.log`, `.out`, and related files do not clutter the assignment folder.

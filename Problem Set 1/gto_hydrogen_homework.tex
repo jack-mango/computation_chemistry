@@ -24,13 +24,13 @@
   linkcolor=navy,
   urlcolor=teal,
   pdftitle={Homework: Angular Momentum and Gaussian Basis Optimization},
-  pdfauthor={Computational Chemistry Course}
+  pdfauthor={Jack Mango}
 }
 
 \pagestyle{fancy}
 \fancyhf{}
-\lhead{Gaussian Basis Functions and Hydrogen}
-\rhead{Homework Assignment}
+\lhead{Learning Computational Chemistry}
+\rhead{Problem Set 1}
 \cfoot{\thepage}
 \renewcommand{\headrulewidth}{0.4pt}
 \setlength{\headheight}{14pt}
@@ -78,12 +78,8 @@
 \begin{document}
 
 \begin{center}
-  {\LARGE\bfseries\color{navy} Pure Angular Momentum and Gaussian Basis Optimization}\\[0.35em]
-  {\large A derivation-and-coding homework using the hydrogen atom}\\[0.8em]
-  \begin{tabularx}{0.92\textwidth}{>{\bfseries}l X >{\bfseries}l X}
-    Name: & \hrulefill & Due date: & \hrulefill \\
-    Course: & \hrulefill & Total: & 100 points + 10 bonus \\
-  \end{tabularx}
+  {\LARGE\bfseries\color{navy} Problem Set 1: Gaussian Primitives, Basis Optimization and Hydrogen}\\[0.35em]
+  {\large Author: Jack Mango}\\[0.5em]
 \end{center}
 
 \begin{contextbox}
@@ -99,29 +95,8 @@ You will use the angular form
 for interpretation, while using simple Cartesian polynomials and analytic Gaussian integrals when they make a calculation easier.
 \end{contextbox}
 
-\section*{Learning objectives}
-After completing the assignment, you should be able to:
-\begin{itemize}
-  \item distinguish polynomial degree from definite angular momentum;
-  \item identify pure angular functions as solid harmonics $r^lY_{lm}(\Omega)$;
-  \item explain and derive the lower-$l$ sectors contained in Cartesian Gaussian shells;
-  \item project quadratic and cubic polynomials onto their harmonic subspaces;
-  \item construct the overlap and Hamiltonian matrices for a Gaussian expansion of hydrogen;
-  \item solve a generalized eigenvalue problem and optimize nonlinear Gaussian exponents;
-  \item diagnose variational convergence and numerical instability caused by a nonorthogonal basis;
-  \item connect orbital angular momentum to a simple spin--orbit coupling model.
-\end{itemize}
-
-\section*{Submission}
-Submit the following files:
-\begin{enumerate}
-  \item A compiled PDF containing all derivations, requested tables, figures, and discussion.
-  \item Your completed Python program based on \texttt{hydrogen\_gto\_starter.py}.
-  \item The figures requested in Problems 7 and 8, embedded in your report or submitted separately as PDF files.
-\end{enumerate}
-The supplied \texttt{hydrogen\_gto\_exploration.ipynb} is an interactive workspace for running calculations and making figures; it is not required as a separate submission unless your instructor requests it. The supplied \texttt{environment.yml} defines the recommended Conda environment. Create the environment with \texttt{conda env create -f environment.yml}, activate \texttt{gto-hydrogen}, and launch JupyterLab from the assignment directory.
-
-Use atomic units throughout unless a problem explicitly states otherwise. State any optimization settings you change.
+\section*{Files}
+The supplied \texttt{hydrogen\_gto\_exploration.ipynb} is an interactive workspace for running calculations and making figures. The supplied \texttt{environment.yml} defines the recommended Conda environment. Create the environment with \texttt{conda env create -f environment.yml}, activate \texttt{gto-hydrogen}, and launch JupyterLab from the assignment directory.
 
 \section*{Notation and useful identities}
 Let $\PL_L$ be the vector space of Cartesian polynomials of total degree $L$:
@@ -155,9 +130,9 @@ and
 \qquad p>0.
 \]
 
-\section{Part I: Pure angular momentum inside Cartesian Gaussian shells \hfill 45 points}
+\section{Problems}
 
-\subsection*{Problem 1. Why solid harmonics are harmonic \hfill 10 points}
+\subsection*{Problem 1. Why solid harmonics are harmonic}
 A function with a single angular momentum is written
 \[
 H_{lm}(\bm r)=r^lY_{lm}(\Omega).
@@ -167,29 +142,29 @@ H_{lm}(\bm r)=r^lY_{lm}(\Omega).
   \[
   \lap\left[r^lY_{lm}(\Omega)\right]=0.
   \]
-  Your derivation must show the cancellation between the radial and angular terms. \hfill [6]
+  Your derivation must show the cancellation between the radial and angular terms.
   \item Explain why multiplying this polynomial by a radial Gaussian,
   \[
   r^l e^{-\alpha r^2}Y_{lm}(\Omega),
   \]
-  preserves its definite angular momentum even though the full Gaussian orbital is not itself a solution of Laplace's equation. \hfill [4]
+  preserves its definite angular momentum even though the full Gaussian orbital is not itself a solution of Laplace's equation.
 \end{enumerate}
 
-\subsection*{Problem 2. Counting the angular sectors \hfill 10 points}
+\subsection*{Problem 2. Counting the angular sectors}
 A Cartesian shell of total degree $L$ contains all monomials $x^a y^b z^c$ with $a+b+c=L$.
 \begin{enumerate}[label=\textbf{2\alph*.}]
   \item Show that
   \[
   \dim \PL_L=\frac{(L+1)(L+2)}{2}.
   \]
-  A stars-and-bars argument is acceptable. \hfill [3]
+  A stars-and-bars argument is acceptable.
   \item The Laplacian maps $\PL_L$ into $\PL_{L-2}$. Using rank-nullity and the fact that this map is onto, show that
   \[
   \dim \HL_L
   =\dim\PL_L-\dim\PL_{L-2}
   =2L+1.
   \]
-  Explain why this agrees with the number of $m$ values for angular momentum $L$. \hfill [4]
+  Explain why this agrees with the number of $m$ values for angular momentum $L$.
   \item Give a general proof of the decomposition
   \[
   \boxed{
@@ -217,7 +192,6 @@ A Cartesian shell of total degree $L$ contains all monomials $x^a y^b z^c$ with 
   Useful facts to draw on include parity under inversion $\bm r\mapsto -\bm r$, the expansion of a function on the unit sphere in spherical harmonics, and the fact that $r^lY_{lm}(\Omega)$ is a solid harmonic of degree $l$.
 
   Finally, verify the result explicitly for $L=2$, $L=3$, and $L=4$, and state the corresponding angular sectors using spectroscopic labels ($s,p,d,f,g$).
-  \hfill [3]
 \end{enumerate}
 
 \begin{center}
@@ -233,26 +207,36 @@ $L$ & Cartesian dimension & Sector decomposition & Dimension check \\
 \end{tabular}
 \end{center}
 
-\subsection*{Problem 3. Projecting the Cartesian $d$ shell \hfill 15 points}
+\subsection*{Problem 3. Projecting the Cartesian $d$ shell}
+Quadratic polynomials are the first place where a Cartesian shell contains more than one angular sector:
+\[
+\PL_2=\HL_2\oplus r^2\HL_0=d\oplus s.
+\]
+So a general quadratic contains a five-dimensional pure-$d$ part together with one unwanted isotropic piece proportional to $r^2$. The strategy in this problem is analogous to Gram--Schmidt: identify the unwanted one-dimensional component and subtract it, leaving the harmonic part.
+
 Let
 \[
 P_2(x,y,z)=a x^2+b y^2+c z^2+dxy+exz+fyz.
 \]
 \begin{enumerate}[label=\textbf{3\alph*.}]
-  \item Compute $\lap P_2$ and show that the condition for a pure $d$ polynomial is
+  \item A quadratic polynomial may be written as $P_2(\bm r)=\bm r^{\mathsf T}A\bm r$ for a symmetric matrix $A$. Compute $\lap P_2$ and show that
+  \[
+  \lap P_2=2(a+b+c)=2\,\mathrm{tr}\,A.
+  \]
+  Explain why the trace part of $A$ corresponds to the isotropic polynomial $r^2=x^2+y^2+z^2$, and conclude that the condition for a pure $d$ polynomial is
   \[
   a+b+c=0.
   \]
-  Interpret this as the traceless condition on a symmetric rank-2 tensor. \hfill [4]
-  \item Show that the harmonic projection of any quadratic polynomial is
+  Interpret this as the traceless condition on a symmetric rank-2 tensor.
+  \item Since $\PL_2=\HL_2\oplus r^2\HL_0$ and $\HL_0$ is one-dimensional, the non-harmonic part of $P_2$ must be proportional to $r^2$. Following the same idea as Gram--Schmidt, subtract this unwanted component and determine the coefficient by requiring the remainder to be harmonic. Show that the harmonic projection of any quadratic polynomial is
   \[
   \boxed{
   \Pi_2[P_2]
   =P_2-\frac{r^2}{6}\lap P_2.
   }
   \]
-  Verify directly that $\lap\Pi_2[P_2]=0$. \hfill [4]
-  \item Apply $\Pi_2$ separately to $x^2$, $y^2$, and $z^2$. Show that the three projected results have one linear relation, and therefore span only a two-dimensional diagonal $d$ subspace. \hfill [3]
+  Verify directly that $\lap\Pi_2[P_2]=0$.
+  \item Apply $\Pi_2$ separately to $x^2$, $y^2$, and $z^2$. Show that the three projected results have one linear relation, and therefore span only a two-dimensional diagonal $d$ subspace.
   \item Choose two independent diagonal functions and combine them with $xy$, $xz$, and $yz$ to construct a five-function real $d$ basis. Match each function, up to normalization, with one of
   \[
   r^2Y_{20},\qquad
@@ -261,10 +245,9 @@ P_2(x,y,z)=a x^2+b y^2+c z^2+dxy+exz+fyz.
   r^2\operatorname{Re}Y_{22},\qquad
   r^2\operatorname{Im}Y_{22}.
   \]
-  \hfill [4]
 \end{enumerate}
 
-\subsection*{Problem 4. Removing the $p$ sector from the Cartesian $f$ shell \hfill 10 points}
+\subsection*{Problem 4. Removing the $p$ sector from the Cartesian $f$ shell}
 A homogeneous cubic belongs to
 \[
 \PL_3=\HL_3\oplus r^2\HL_1.
@@ -282,16 +265,13 @@ The unwanted lower-angular-momentum sector is therefore spanned by $xr^2$, $yr^2
   =P_3-\frac{r^2}{10}\lap P_3.
   }
   \]
-  \hfill [4]
   \item Apply $\Pi_3$ to $x^3$ and simplify the result to a polynomial proportional to
   \[
   2x^3-3xy^2-3xz^2.
   \]
-  Verify its Laplacian is zero. \hfill [3]
-  \item Apply $\Pi_3$ to $x^2y$ and to $xyz$. Explain why $xyz$ requires no correction. \hfill [3]
+  Verify its Laplacian is zero.
+  \item Apply $\Pi_3$ to $x^2y$ and to $xyz$. Explain why $xyz$ requires no correction.
 \end{enumerate}
-
-\section{Part II: Variational Gaussian optimization for hydrogen \hfill 55 points}
 
 \begin{contextbox}
 For the hydrogen ground state, every basis function has $l=0$ and angular factor $Y_{00}$. Because $Y_{00}$ is a constant, absorb it into the coefficients and use the unnormalized spatial primitives
@@ -308,34 +288,30 @@ with Hamiltonian
 \]
 \end{contextbox}
 
-\subsection*{Problem 5. Linear coefficients and the generalized eigenvalue problem \hfill 10 points}
+\begin{contextbox}
+\textbf{Variational procedure reminder.}
 For fixed exponents $\{\alpha_i\}$, define
 \[
 S_{ij}=\langle g_i|g_j\rangle,
 \qquad
 H_{ij}=\langle g_i|\Ham|g_j\rangle.
 \]
-\begin{enumerate}[label=\textbf{5\alph*.}]
-  \item Write the Rayleigh quotient $E(\bm c)$ in matrix form. \hfill [2]
-  \item Minimize $\bm c^{\mathsf T}H\bm c$ subject to the normalization constraint
-  $\bm c^{\mathsf T}S\bm c=1$. Show that stationarity gives
-  \[
-  \boxed{H\bm c=ES\bm c.}
-  \]
-  \hfill [5]
-  \item Explain why the exponent optimization is nonlinear, while coefficient optimization is linear. Describe the nested procedure used in the code. \hfill [3]
-\end{enumerate}
+Then the variational problem is linear in the coefficients: build $H$ and $S$, solve the generalized eigenvalue problem
+\[
+\boxed{H\bm c=ES\bm c}
+\]
+and keep the lowest eigenvalue. The exponents are different: they enter the matrix elements nonlinearly, so they must be optimized in an outer loop. In practice the workflow is: choose exponents, build $H$ and $S$, solve for the best coefficients and energy, update the exponents, and repeat until the energy no longer improves.
+\end{contextbox}
 
-\subsection*{Problem 6. Derive the analytic matrix elements \hfill 15 points}
+\subsection*{Problem 5. Derive the analytic matrix elements}
 Let $p_{ij}=\alpha_i+\alpha_j$ and let the nuclear charge be $Z=1$ unless stated otherwise.
-\begin{enumerate}[label=\textbf{6\alph*.}]
+\begin{enumerate}[label=\textbf{5\alph*.}]
   \item Derive the overlap integral
   \[
   \boxed{
   S_{ij}=\left(\frac{\pi}{p_{ij}}\right)^{3/2}.
   }
   \]
-  \hfill [4]
   \item Starting from
   \[
   \lap e^{-\alpha_jr^2}
@@ -351,7 +327,6 @@ Let $p_{ij}=\alpha_i+\alpha_j$ and let the nuclear charge be $Z=1$ unless stated
   T_{ij}=\frac{3\alpha_i\alpha_j}{p_{ij}}S_{ij}.
   }
   \]
-  \hfill [6]
   \item Use spherical coordinates to derive
   \[
   \boxed{
@@ -359,58 +334,19 @@ Let $p_{ij}=\alpha_i+\alpha_j$ and let the nuclear charge be $Z=1$ unless stated
   =-\frac{2\pi Z}{p_{ij}}.
   }
   \]
-  \hfill [4]
-  \item State the final formula for $H_{ij}$. \hfill [1]
+  \item State the final formula for $H_{ij}$.
 \end{enumerate}
 
-\subsection*{Problem 7. Coding study: one through four primitives \hfill 20 points}
-Complete \texttt{hydrogen\_gto\_starter.py}. The starter includes reusable optimization and plotting routines, but the chemistry-facing functions are intentionally incomplete. Use \texttt{hydrogen\_gto\_exploration.ipynb} to call the completed functions, verify results, and generate the requested figures. The notebook contains prompts and empty code cells rather than completed calls; determine each function's arguments from its signature and docstring in the Python module.
+\subsection*{Problem 6. Coding study: one through six primitives}
+Complete \texttt{hydrogen\_gto\_starter.py}. The starter includes reusable optimization and plotting routines, but the chemistry-facing functions are intentionally incomplete. Use \texttt{hydrogen\_gto\_exploration.ipynb} to call the completed functions, verify results, and generate the requested figures. The notebook provides prompts and scaffolded workflow calls, but the chemistry-facing \texttt{TODO} functions still need to be implemented in the Python module; determine each function's details from its signature and docstring.
 
-\begin{center}
-\renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{0.96\textwidth}{>{\ttfamily}p{0.34\textwidth} X}
-\toprule
-Function & Required implementation \\
-\midrule
-overlap\_element & Evaluate $S_{ij}$ from your derivation. \\
-kinetic\_element & Evaluate $T_{ij}$ and preserve symmetry. \\
-nuclear\_attraction\_element & Evaluate $V_{ij}$ for charge $Z$. \\
-build\_matrices & Assemble symmetric $H$ and $S$ matrices. \\
-solve\_lowest\_state & Solve $H\bm c=ES\bm c$ using \texttt{scipy.linalg.eigh}. \\
-evaluate\_gaussian\_expansion & Evaluate $\sum_i c_i e^{-\alpha_i r^2}$ by vectorized NumPy operations. \\
-\bottomrule
-\end{tabularx}
-\end{center}
-
-Your program must perform the following tasks:
-\begin{enumerate}[label=\textbf{7\alph*.}]
-  \item Make the supplied one-Gaussian analytic check pass. The exact optimum within a one-Gaussian space is
-  \[
-  \alpha_{1\mathrm G}=\frac{8}{9\pi},
-  \qquad
-  E_{1\mathrm G}=-\frac{4}{3\pi}.
-  \]
-  \hfill [4]
-  \item Optimize $N=1,2,3,4$ primitives. Optimize in $\log\alpha_i$ so all exponents remain positive, and use at least five starting points for each $N$. \hfill [5]
-  \item Report a table containing $N$, the optimized energy, the error $E_N+0.5$, the sorted exponents, and the optimized coefficients. \hfill [4]
-  \item Generate the following figures:
-  \begin{enumerate}[label=(\roman*)]
-    \item energy versus $N$, with the exact value $-0.5\Eh$ shown;
-    \item energy error on a logarithmic scale;
-    \item $\psi_N(r)$ for each $N$ compared with $\psi_{1s}(r)=\pi^{-1/2}e^{-r}$;
-    \item radial probability $4\pi r^2|\psi_N(r)|^2$ compared with the exact result.
-  \end{enumerate}
-  \hfill [5]
-  \item Include at least three automated checks beyond the supplied one-Gaussian check. Suitable examples include matrix symmetry, positive definiteness of $S$, $S$-normalization of eigenvectors, or agreement between a direct Rayleigh quotient and the returned eigenvalue. \hfill [2]
-\end{enumerate}
-
-\begin{deliverablebox}
-\textbf{Optimization note.}
-The energy surface is invariant under permutation of the exponents, so the starter sorts them. Do not silently discard failed local optimizations: report the starting strategy and the best finite result you obtain. Numerical stability of the nonorthogonal basis is studied explicitly in Problem 8.
-\end{deliverablebox}
-
-\subsection*{Problem 8. Numerical stability as the Gaussian basis grows \hfill 10 points}
-The generalized eigenvalue problem uses a nonorthogonal basis, so the overlap matrix $S$ can become difficult to work with numerically as the basis grows. In this problem, use the matrix 2-norm condition number
+\begin{contextbox}
+\textbf{Diagnostics used in Problem 6.}
+For each optimized basis, let $S$ be the overlap matrix. Denote its smallest eigenvalue by
+\[
+\lambda_{\min}(S).
+\]
+Also define the matrix 2-norm condition number
 \[
 \boxed{
 \operatorname{cond}(S)
@@ -424,87 +360,135 @@ Because $S$ is real, symmetric, and positive definite for a linearly independent
 =\frac{\lambda_{\max}(S)}{\lambda_{\min}(S)}.
 }
 \]
-A value near one indicates a well-conditioned overlap matrix. A very large value means that some direction in coefficient space has a very small overlap norm, so small numerical errors can be strongly amplified when solving $H\bm c=ES\bm c$. In the limit of exact linear dependence, $\lambda_{\min}(S)\rightarrow 0$ and $\operatorname{cond}(S)\rightarrow\infty$. For this assignment the primitives are unnormalized, so the magnitude of $\operatorname{cond}(S)$ reflects both near-redundancy and differences in the natural scale of the basis functions; use it primarily as a numerical-stability diagnostic.
+Small $\lambda_{\min}(S)$ or large $\operatorname{cond}(S)$ signals that the nonorthogonal basis is becoming numerically ill-conditioned. You will report these quantities in Problem 6, plot how they evolve with basis size, and use them again in a controlled near-linear-dependence experiment.
+\end{contextbox}
 
-\begin{enumerate}[label=\textbf{8\alph*.}]
-  \item Extend your exponent optimization to $N=5$ and $N=6$. For $N=1,\ldots,6$, report $E_N$, the energy error $E_N+0.5$, $\lambda_{\min}(S)$, and $\operatorname{cond}(S)$. Update your logarithmic energy-error plot to include all six basis sizes and make a second logarithmic plot of $\operatorname{cond}(S)$ versus $N$. Describe the simultaneous trend in accuracy and conditioning. \hfill [4]
-
-  \item Make near-linear dependence explicit with a two-function experiment. Fix $\alpha_1=1$ and choose $\alpha_2=1+\delta$ for several decreasing positive values of $\delta$ (for example $10^{-1},10^{-2},10^{-3},10^{-4}$). Compute $\lambda_{\min}(S)$ and $\operatorname{cond}(S)$ for each case. Explain why the condition number grows as the two primitives become more alike. \hfill [2]
-
-  \item A finite expansion in $s$-type Gaussians has zero radial derivative at the nucleus, whereas the exact hydrogen $1s$ orbital has a cusp. Explain why the variational energy can nevertheless converge rapidly as more primitives are added. Identify which of your wavefunction or radial-probability plots makes the remaining pointwise error easiest to see. \hfill [2]
-
-  \item Use your $N=1,\ldots,6$ results to explain the practical tradeoff between variational flexibility and numerical stability. Discuss how the optimized exponents span diffuse, intermediate, and tight radial scales, how near-linear dependence enters the generalized eigenvalue problem, and one practical response used in electronic-structure calculations (for example orthogonalization, pruning, or a threshold on small overlap eigenvalues). \hfill [2]
-\end{enumerate}
-
-\section{Part III: Spin--orbit coupling in the angular basis \hfill 10 bonus points}
-
-\subsection*{Problem 9. Spin--orbit coupling in a $p$ shell \hfill 10 bonus points}
-The earlier hydrogen calculation used only an $s$ orbital, so it did not expose any nontrivial orbital angular momentum. To connect the spherical-harmonic description to spin, consider a one-electron $p$ shell ($l=1$, $s=\tfrac12$) in the central-field spin--orbit model
-\[
-\boxed{
-\hat H_{\mathrm{SO}}=\zeta\,\bm L\cdot\bm S,
-}
-\]
-where $\zeta$ represents the radial part of the coupling and the angular operators are taken in units with $\hbar=1$. Work in the uncoupled basis
-\[
-\left\{
-|1,1\rangle|\uparrow\rangle,
-|1,1\rangle|\downarrow\rangle,
-|1,0\rangle|\uparrow\rangle,
-|1,0\rangle|\downarrow\rangle,
-|1,-1\rangle|\uparrow\rangle,
-|1,-1\rangle|\downarrow\rangle
-\right\}.
-\]
-You may use
-\[
-\bm L\cdot\bm S
-=L_zS_z+\frac12\left(L_+S_-+L_-S_+\right)
-\]
-and the usual ladder-operator matrix elements.
-
-\begin{enumerate}[label=\textbf{9\alph*.}]
-  \item Starting from $\bm J=\bm L+\bm S$, derive
-  \[
-  \bm L\cdot\bm S
-  =\frac12\left(J^2-L^2-S^2\right).
-  \]
-  For $l=1$ and $s=\tfrac12$, determine the allowed $j$ values, the corresponding eigenvalues of $\bm L\cdot\bm S$, and their degeneracies. \hfill [3]
-
-  \item Construct the $6\times6$ matrix representation of $\bm L\cdot\bm S$ in the uncoupled basis above. Show which states are connected by the ladder-operator terms and which entries arise from $L_zS_z$. \hfill [3]
-
-  \item Complete \texttt{spin\_orbit\_matrix\_p} in the starter code, diagonalize $\hat H_{\mathrm{SO}}$ for $\zeta=1$, and report the numerical eigenvalues and degeneracies. Compare them with your prediction from part 9a. \hfill [3]
-
-  \item Explain why the $1s$ Gaussian calculation in Problems 5--8 has no splitting from the model operator $\zeta\bm L\cdot\bm S$. \hfill [1]
-\end{enumerate}
-
-\section*{Grading summary}
 \begin{center}
 \renewcommand{\arraystretch}{1.2}
-\begin{tabularx}{0.82\textwidth}{X r}
+\begin{tabularx}{0.96\textwidth}{>{\ttfamily}p{0.34\textwidth} X}
 \toprule
-Component & Points \\
+Function & Required implementation \\
 \midrule
-Solid harmonics and zero Laplacian & 10 \\
-Counting and shell decomposition & 10 \\
-$d$-shell harmonic projection & 15 \\
-$f$-shell harmonic projection & 10 \\
-Generalized eigenvalue derivation & 10 \\
-Hydrogen matrix-element derivations & 15 \\
-Code correctness, tests, table, and figures & 20 \\
-Numerical stability and conditioning & 10 \\
-\midrule
-Total & 100 \\
-Spin--orbit coupling extension & +10 \\
+overlap\_element & Evaluate $S_{ij}$ from your derivation. \\
+kinetic\_element & Evaluate $T_{ij}$ and preserve symmetry. \\
+nuclear\_attraction\_element & Evaluate $V_{ij}$ for charge $Z$. \\
+build\_matrices & Assemble symmetric $H$ and $S$ matrices. \\
+solve\_lowest\_state & Solve $H\bm c=ES\bm c$ using \texttt{scipy.linalg.eigh}. \\
+evaluate\_gaussian\_expansion & Evaluate $\sum_i c_i e^{-\alpha_i r^2}$ by vectorized NumPy operations. \\
+smallest\_overlap\_eigenvalue & Return $\lambda_{\min}(S)$ for an optimized basis. \\
+overlap\_condition\_number & Evaluate $\operatorname{cond}(S)$ for the overlap matrix. \\
 \bottomrule
 \end{tabularx}
 \end{center}
+
+Your program must perform the following tasks:
+\begin{enumerate}[label=\textbf{6\alph*.}]
+  \item Make the supplied one-Gaussian analytic check pass. The exact optimum within a one-Gaussian space is
+  \[
+  \alpha_{1\mathrm G}=\frac{8}{9\pi},
+  \qquad
+  E_{1\mathrm G}=-\frac{4}{3\pi}.
+  \]
+  \item Optimize $N=1,2,3,4,5,6$ primitives. Optimize in $\log\alpha_i$ so all exponents remain positive, and use at least five initial guesses for each $N$.
+  \item Report a table containing $N$, the optimized energy, the error $E_N+0.5$, the sorted exponents, the optimized coefficients, $\lambda_{\min}(S)$, and $\operatorname{cond}(S)$.
+  \item Generate the following figures:
+  \begin{enumerate}[label=(\roman*)]
+    \item energy versus $N$, with the exact value $-0.5\Eh$ shown;
+    \item energy error on a logarithmic scale;
+    \item $\psi_N(r)$ for $N=1,2,3,4$ compared with $\psi_{1s}(r)=\pi^{-1/2}e^{-r}$;
+    \item radial probability $4\pi r^2|\psi_N(r)|^2$ compared with the exact result for the same four basis sizes;
+    \item $\operatorname{cond}(S)$ versus $N$ on a logarithmic scale.
+  \end{enumerate}
+  \item Make near-linear dependence explicit with a two-function experiment. Fix $\alpha_1=1$ and choose $\alpha_2=1+\delta$ for several decreasing positive values of $\delta$ (for example $10^{-1},10^{-2},10^{-3},10^{-4}$). Compute $\lambda_{\min}(S)$ and $\operatorname{cond}(S)$ for each case, and explain why the condition number grows as the two primitives become more alike.
+\end{enumerate}
+
+\begin{deliverablebox}
+\textbf{Optimization note.}
+The energy surface is invariant under permutation of the exponents, so the starter sorts them. Do not silently discard failed local optimizations: report the starting strategy and the best finite result you obtain. Numerical stability of the nonorthogonal basis should be illustrated directly by your $\operatorname{cond}(S)$ figure and your near-linear-dependence experiment.
+\end{deliverablebox}
+
+\subsection*{Problem 7. General same-angular-momentum Gaussian primitives}
+Problem 5 treated only the $l=0$ case. In this final problem you will generalize those matrix elements to arbitrary fixed angular momentum and then use the result to compare the Gaussian-basis descriptions of the hydrogen $2s$ and $2p$ states.
+You will use these results in the second problem set.
+
+Fix angular momentum quantum numbers $l$ and $m$, and consider normalized primitives of the form
+\[
+\chi_{\alpha_i lm}(\bm r)
+=N_i\,r^l e^{-\alpha_i r^2}Y_{lm}(\Omega),
+\qquad \alpha_i>0.
+\]
+Throughout this problem, take all matrix elements between primitives with the same $l$ and $m$.
+
+\begin{enumerate}[label=\textbf{7\alph*.}]
+  \item Write the overlap matrix element
+  \[
+  S_{ij}=\langle \chi_{\alpha_i lm} | \chi_{\alpha_j lm}\rangle
+  \]
+  as a radial integral and reduce it to closed form in terms of $N_i$, $N_j$, $l$, $\alpha_i$, and $\alpha_j$.
+
+  \item Starting from
+  \[
+  T_{ij}=\left\langle \chi_{\alpha_i lm}\middle|-\frac12\nabla^2\middle|\chi_{\alpha_j lm}\right\rangle,
+  \]
+  derive the corresponding closed-form kinetic-energy matrix element. You may use the standard separation of the Laplacian for functions of the form $R(r)Y_{lm}(\Omega)$.
+
+  \item Derive the electron-nucleus attraction matrix element
+  \[
+  V_{ij}=\left\langle \chi_{\alpha_i lm}\middle|-\frac{Z}{r}\middle|\chi_{\alpha_j lm}\right\rangle
+  \]
+  for a general nuclear charge $Z>0$, again reducing the result to a closed expression in terms of $N_i$, $N_j$, $l$, $\alpha_i$, $\alpha_j$, and $Z$.
+
+  \item Determine the normalization constant $N_i$ by imposing
+  \[
+  \langle \chi_{\alpha_i lm} | \chi_{\alpha_i lm}\rangle = 1.
+  \]
+  Then substitute that result back into Parts (a)--(c) so that your final formulas depend only on $l$, $\alpha_i$, and $\alpha_j$. You should find
+  \[
+  N_i=\left[\frac{2(2\alpha_i)^{l+3/2}}{\Gamma\!\left(l+\frac32\right)}\right]^{1/2},
+  \]
+  together with
+  \[
+  \boxed{
+  S_{ij}
+  =
+  \left(
+  \frac{2\sqrt{\alpha_i\alpha_j}}{\alpha_i+\alpha_j}
+  \right)^{l+3/2}
+  }
+  \]
+  \[
+  \boxed{
+  T_{ij}
+  =
+  \frac{(2l+3)\alpha_i\alpha_j}{\alpha_i+\alpha_j}
+  \left(
+  \frac{2\sqrt{\alpha_i\alpha_j}}{\alpha_i+\alpha_j}
+  \right)^{l+3/2}
+  }
+  \]
+  and
+  \[
+  \boxed{
+  V_{ij}
+  =
+  -
+  Z\,
+  \frac{\Gamma(l+1)}{\Gamma\!\left(l+\frac32\right)}
+  (\alpha_i+\alpha_j)^{1/2}
+  \left(
+  \frac{2\sqrt{\alpha_i\alpha_j}}{\alpha_i+\alpha_j}
+  \right)^{l+3/2}
+  }.
+  \]
+  \item Extend your code so it can assemble and solve the fixed-$l$ generalized eigenvalue problem. Use that machinery to compare Gaussian-basis estimates for the hydrogen $2s$ and $2p$ energies with $N=1,2,3,4,5,6$ primitives. In the fixed-$l=0$ subspace, take the second-lowest eigenvalue as the $2s$ estimate, so a distinct $2s$ estimate first appears at $N=2$. For the $2p$ sequence, use the lowest eigenvalue in the $l=1$ subspace. Plot the two energy sequences, include a horizontal reference line at the exact hydrogenic value $E_{2s}=E_{2p}=-\frac18\Eh$, and comment on how your finite-basis results compare with the exact hydrogenic Schroedinger prediction that the $2s$ and $2p$ states are degenerate.
+  
+\end{enumerate}
 
 \section*{Suggested references}
 \begin{itemize}
   \item C.~J. Cramer, \emph{Essentials of Computational Chemistry}, chapter on basis sets and Gaussian orbitals.
   \item A.~Szabo and N.~S. Ostlund, \emph{Modern Quantum Chemistry}, sections on basis expansions and the Roothaan equations.
-  \item Any standard mathematical-physics reference for spherical harmonics, solid harmonics, and angular-momentum ladder operators.
+  \item Any standard mathematical-physics reference for spherical harmonics, radial Laplacians, and Gaussian integrals.
 \end{itemize}
 
 \end{document}

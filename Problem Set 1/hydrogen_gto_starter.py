@@ -1,5 +1,7 @@
 """Starter code for the Gaussian-basis hydrogen homework.
 
+Author: Jack Mango
+
 The full spatial basis functions are unnormalized s-type primitives
 
     g_i(r) = exp(-alpha_i * r**2),
@@ -13,6 +15,11 @@ Student tasks are marked TODO. Use hydrogen_gto_exploration.ipynb as the
 interactive workspace for running calculations and making figures. Do not
 replace the generalized eigenvalue problem with an ordinary eigenvalue problem
 unless you first orthogonalize this nonorthogonal basis.
+
+Problem 7 asks you to extend this machinery to fixed-angular-momentum
+primitives of the form
+
+    chi_i(r, Omega) = N_i * r**l * exp(-alpha_i * r**2) * Y_lm(Omega).
 """
 
 from __future__ import annotations
@@ -28,11 +35,13 @@ from scipy.optimize import minimize
 
 FloatArray = NDArray[np.float64]
 EXACT_HYDROGEN_ENERGY = -0.5  # hartree
+EXACT_HYDROGEN_2S_ENERGY = -0.125  # hartree
+EXACT_HYDROGEN_2P_ENERGY = -0.125  # hartree
 
 
 @dataclass(frozen=True)
 class BasisResult:
-    """Store the optimized basis data reported in Problem 7c.
+    """Store the optimized basis data reported in Problem 6c.
 
     Attributes
     ----------
@@ -51,30 +60,8 @@ class BasisResult:
     coefficients: FloatArray
     energy: float
 
-
-def _validate_exponent(alpha: float) -> None:
-    """Validate the positive-exponent requirement used in Problem 7b.
-
-    Parameters
-    ----------
-    alpha : float
-        Gaussian exponent to validate.
-
-    Returns
-    -------
-    None
-
-    Raises
-    ------
-    ValueError
-        If ``alpha`` is nonfinite or not strictly positive.
-    """
-    if not np.isfinite(alpha) or alpha <= 0.0:
-        raise ValueError(f"Gaussian exponents must be positive and finite; got {alpha!r}.")
-
-
 def overlap_element(alpha_i: float, alpha_j: float) -> float:
-    """Evaluate the overlap matrix element derived in Problem 6a.
+    """Evaluate the overlap matrix element derived in Problem 5a.
 
     Parameters
     ----------
@@ -88,18 +75,12 @@ def overlap_element(alpha_i: float, alpha_j: float) -> float:
     float
         The scalar overlap matrix element ``S_ij``.
 
-    Raises
-    ------
-    ValueError
-        If either exponent is nonfinite or not strictly positive.
     """
-    _validate_exponent(alpha_i)
-    _validate_exponent(alpha_j)
-    raise NotImplementedError("Implement the overlap integral from your derivation.")
+    return (np.pi / (alpha_i + alpha_j)) ** 1.5
 
 
 def kinetic_element(alpha_i: float, alpha_j: float) -> float:
-    """Evaluate the kinetic-energy matrix element derived in Problem 6b.
+    """Evaluate the kinetic-energy matrix element derived in Problem 5b.
 
     Parameters
     ----------
@@ -113,14 +94,8 @@ def kinetic_element(alpha_i: float, alpha_j: float) -> float:
     float
         The scalar kinetic-energy matrix element ``T_ij``.
 
-    Raises
-    ------
-    ValueError
-        If either exponent is nonfinite or not strictly positive.
     """
-    _validate_exponent(alpha_i)
-    _validate_exponent(alpha_j)
-    raise NotImplementedError("Implement the kinetic-energy integral.")
+    return 3 * overlap_element(alpha_i, alpha_j) * alpha_i * alpha_j / (alpha_i + alpha_j)
 
 
 def nuclear_attraction_element(
@@ -128,7 +103,7 @@ def nuclear_attraction_element(
     alpha_j: float,
     nuclear_charge: float = 1.0,
 ) -> float:
-    """Evaluate the electron-nucleus attraction element from Problem 6c.
+    """Evaluate the electron-nucleus attraction element from Problem 5c.
 
     Parameters
     ----------
@@ -137,7 +112,7 @@ def nuclear_attraction_element(
     alpha_j : float
         Exponent of the second unnormalized s-type primitive.
     nuclear_charge : float, optional
-        Positive nuclear charge ``Z`` in the operator defined in Problem 6c.
+        Positive nuclear charge ``Z`` in the operator defined in Problem 5c.
 
     Returns
     -------
@@ -149,18 +124,16 @@ def nuclear_attraction_element(
     ValueError
         If an exponent or the nuclear charge is nonfinite or not positive.
     """
-    _validate_exponent(alpha_i)
-    _validate_exponent(alpha_j)
     if not np.isfinite(nuclear_charge) or nuclear_charge <= 0.0:
         raise ValueError("nuclear_charge must be positive and finite.")
-    raise NotImplementedError("Implement the electron-nucleus attraction integral.")
+    return - 2 * np.pi * nuclear_charge / (alpha_i + alpha_j)
 
 
 def build_matrices(
     exponents: Iterable[float],
     nuclear_charge: float = 1.0,
 ) -> tuple[FloatArray, FloatArray]:
-    """Construct the matrices defined in Problems 5 and 6d.
+    """Construct the matrices used in the variational reminder and Problem 5d.
 
     Parameters
     ----------
@@ -188,18 +161,20 @@ def build_matrices(
         raise ValueError("All Gaussian exponents must be positive and finite.")
 
     n = alpha.size
-    hamiltonian = np.empty((n, n), dtype=float)
-    overlap = np.empty((n, n), dtype=float)
+    alpha_i = alpha[:, np.newaxis]
+    alpha_j = alpha[np.newaxis, :]
 
-    # TODO: populate hamiltonian and overlap.
-    raise NotImplementedError("Assemble H and S from the matrix-element functions.")
+    hamiltonian = kinetic_element(alpha_i, alpha_j) + nuclear_attraction_element(alpha_i, alpha_j, nuclear_charge=nuclear_charge)
+    overlap = overlap_element(alpha_i, alpha_j)
+
+    return hamiltonian, overlap
 
 
 def solve_lowest_state(
     exponents: Iterable[float],
     nuclear_charge: float = 1.0,
 ) -> tuple[float, FloatArray, FloatArray]:
-    """Obtain the lowest variational state described in Problem 5b.
+    """Obtain the lowest variational state described in the variational reminder.
 
     Parameters
     ----------
@@ -217,11 +192,13 @@ def solve_lowest_state(
     overlap : FloatArray
         Overlap matrix used for normalization and later stability diagnostics.
     """
-    raise NotImplementedError("Solve the symmetric generalized eigenvalue problem.")
+    H, S = build_matrices(exponents, nuclear_charge=nuclear_charge)
+    eig_vals, eig_vecs = eigh(H, S)
+    return float(eig_vals[0]), eig_vecs[:, 0], S
 
 
 def ordered_exponents_from_log_parameters(log_exponents: FloatArray) -> FloatArray:
-    """Convert the log-space variables used in Problem 7b to ordered exponents.
+    """Convert the log-space variables used in Problem 6b to ordered exponents.
 
     Parameters
     ----------
@@ -248,12 +225,12 @@ def energy_objective(
     log_exponents: FloatArray,
     nuclear_charge: float = 1.0,
 ) -> float:
-    """Evaluate the nested variational objective discussed in Problem 5c.
+    """Evaluate the nested variational objective discussed in the variational reminder.
 
     Parameters
     ----------
     log_exponents : FloatArray
-        Logarithmic Gaussian exponents varied in Problem 7b.
+        Logarithmic Gaussian exponents varied in Problem 6b.
     nuclear_charge : float, optional
         Positive nuclear charge used in the one-electron Hamiltonian.
 
@@ -273,7 +250,7 @@ def energy_objective(
 
 
 def initial_log_exponents(n_primitives: int) -> FloatArray:
-    """Generate a starting point for the multistart search in Problem 7b.
+    """Generate a starting point for the multistart search in Problem 6b.
 
     Parameters
     ----------
@@ -304,7 +281,7 @@ def optimize_exponents(
     n_starts: int = 6,
     random_seed: int = 2026,
 ) -> BasisResult:
-    """Optimize the nonlinear exponent parameters required in Problem 7b.
+    """Optimize the nonlinear exponent parameters required in Problem 6b.
 
     Parameters
     ----------
@@ -383,7 +360,7 @@ def evaluate_gaussian_expansion(
     exponents: FloatArray,
     coefficients: FloatArray,
 ) -> FloatArray:
-    """Evaluate the trial wavefunction used in Problem 7d(iii)-(iv).
+    """Evaluate the trial wavefunction used in Problem 6d(iii)-(iv).
 
     Parameters
     ----------
@@ -399,11 +376,11 @@ def evaluate_gaussian_expansion(
     FloatArray
         Trial-wavefunction values with the same shape as ``radius``.
     """
-    raise NotImplementedError("Evaluate the optimized Gaussian expansion.")
-
+    wavefunction = np.sum(coefficients[np.newaxis, :] * np.exp(-exponents[np.newaxis, :] * radius[:, np.newaxis] ** 2), axis=1)
+    return wavefunction
 
 def overlap_condition_number(overlap: FloatArray) -> float:
-    """Evaluate the overlap-matrix conditioning diagnostic from Problem 8.
+    """Evaluate the overlap-matrix conditioning diagnostic from Problem 6.
 
     Parameters
     ----------
@@ -413,7 +390,7 @@ def overlap_condition_number(overlap: FloatArray) -> float:
     Returns
     -------
     float
-        Matrix 2-norm condition number defined and interpreted in Problem 8.
+        Matrix 2-norm condition number defined and interpreted in Problem 6.
 
     Raises
     ------
@@ -425,11 +402,13 @@ def overlap_condition_number(overlap: FloatArray) -> float:
         raise ValueError("overlap must be a square matrix.")
     if np.any(~np.isfinite(matrix)):
         raise ValueError("overlap must contain only finite values.")
-    raise NotImplementedError("Use the numerical-stability definition in Problem 8.")
+    eig_v, eig_vec = eigh(matrix)
+    cond_number = np.max(np.abs(eig_v)) / np.min(np.abs(eig_v))
+    return cond_number
 
 
 def smallest_overlap_eigenvalue(overlap: FloatArray) -> float:
-    """Return the smallest overlap eigenvalue requested in Problem 8a.
+    """Return the smallest overlap eigenvalue requested in Problems 6c and 6e.
 
     Parameters
     ----------
@@ -451,11 +430,12 @@ def smallest_overlap_eigenvalue(overlap: FloatArray) -> float:
         raise ValueError("overlap must be a square matrix.")
     if np.any(~np.isfinite(matrix)):
         raise ValueError("overlap must contain only finite values.")
-    raise NotImplementedError("Use the overlap-spectrum diagnostic from Problem 8a.")
+    eig_v, eig_vec = eigh(matrix)
+    return np.min(np.abs(eig_v))
 
 
 def exact_hydrogen_1s(radius: FloatArray, nuclear_charge: float = 1.0) -> FloatArray:
-    """Evaluate the normalized reference orbital used in Problem 7d(iii).
+    """Evaluate the normalized reference orbital used in Problem 6d(iii)-(iv).
 
     Parameters
     ----------
@@ -475,7 +455,7 @@ def exact_hydrogen_1s(radius: FloatArray, nuclear_charge: float = 1.0) -> FloatA
 
 
 def radial_probability(radius: FloatArray, wavefunction: FloatArray) -> FloatArray:
-    """Evaluate the radial distribution requested in Problem 7d(iv).
+    """Evaluate the radial distribution requested in Problem 6d(iv).
 
     Parameters
     ----------
@@ -494,34 +474,49 @@ def radial_probability(radius: FloatArray, wavefunction: FloatArray) -> FloatArr
     return 4.0 * np.pi * r**2 * np.abs(psi) ** 2
 
 
-def print_results(results: list[BasisResult]) -> None:
-    """Print the optimized-basis summary requested in Problem 7c.
+def print_results(
+    results: list[BasisResult],
+    nuclear_charge: float = 1.0,
+) -> None:
+    """Print the optimized-basis summary requested in Problem 6c.
 
     Parameters
     ----------
     results : list[BasisResult]
         Optimized results ordered by basis size.
+    nuclear_charge : float, optional
+        Positive nuclear charge used when rebuilding overlap matrices.
 
     Returns
     -------
     None
     """
     header = (
-        f"{'N':>2}  {'Energy / Eh':>16}  {'Error / Eh':>13}  Exponents"
+        f"{'N':>2}  {'Energy / Eh':>16}  {'Error / Eh':>13}  "
+        f"{'lambda_min(S)':>15}  {'cond(S)':>13}  Basis data"
     )
     print(header)
     print("-" * len(header))
     for result in results:
         error = result.energy - EXACT_HYDROGEN_ENERGY
+        _, overlap = build_matrices(result.exponents, nuclear_charge=nuclear_charge)
+        lambda_min = smallest_overlap_eigenvalue(overlap)
+        cond_number = overlap_condition_number(overlap)
         exponent_text = ", ".join(f"{value:.8g}" for value in result.exponents)
+        coefficient_text = ", ".join(f"{value:.8g}" for value in result.coefficients)
         print(
             f"{result.n_primitives:2d}  {result.energy:16.10f}  "
-            f"{error:13.5e}  {exponent_text}"
+            f"{error:13.5e}  {lambda_min:15.6e}  {cond_number:13.6e}  "
+            f"a = {exponent_text}"
+        )
+        print(
+            f"{'':2}  {'':16}  {'':13}  {'':15}  {'':13}  "
+            f"c = {coefficient_text}"
         )
 
 
 def plot_energy_convergence(results: list[BasisResult]) -> None:
-    """Create the energy-convergence figure required by Problem 7d(i).
+    """Create the energy-convergence figure required by Problem 6d(i).
 
     Parameters
     ----------
@@ -544,12 +539,11 @@ def plot_energy_convergence(results: list[BasisResult]) -> None:
     ax.set_title("Variational convergence of the hydrogen ground-state energy")
     ax.legend()
     fig.tight_layout()
-    fig.savefig("hydrogen_energy_convergence.pdf")
     plt.show()
 
 
 def plot_energy_error(results: list[BasisResult]) -> None:
-    """Create the logarithmic error figure required by Problem 7d(ii).
+    """Create the logarithmic error figure required by Problem 6d(ii).
 
     Parameters
     ----------
@@ -570,12 +564,45 @@ def plot_energy_error(results: list[BasisResult]) -> None:
     ax.set_ylabel(r"$E_N-E_{\mathrm{exact}}$ / hartree")
     ax.set_title("Hydrogen basis-set error")
     fig.tight_layout()
-    fig.savefig("hydrogen_energy_error.pdf")
+    plt.show()
+
+
+def plot_overlap_condition_numbers(
+    results: list[BasisResult],
+    nuclear_charge: float = 1.0,
+) -> None:
+    """Create the overlap-conditioning figure required by Problem 6d(v).
+
+    Parameters
+    ----------
+    results : list[BasisResult]
+        Optimized results ordered by basis size.
+    nuclear_charge : float, optional
+        Positive nuclear charge used when rebuilding overlap matrices.
+
+    Returns
+    -------
+    None
+    """
+    n_values = np.array([result.n_primitives for result in results])
+    condition_numbers = []
+    for result in results:
+        _, overlap = build_matrices(result.exponents, nuclear_charge=nuclear_charge)
+        condition_numbers.append(overlap_condition_number(overlap))
+    condition_numbers = np.asarray(condition_numbers, dtype=float)
+
+    fig = plt.figure(figsize=(7.0, 4.8))
+    ax = fig.add_subplot(111)
+    ax.semilogy(n_values, condition_numbers, marker="o")
+    ax.set_xlabel("Number of Gaussian primitives")
+    ax.set_ylabel(r"$\mathrm{cond}(S)$")
+    ax.set_title("Overlap-matrix conditioning for the hydrogen basis")
+    fig.tight_layout()
     plt.show()
 
 
 def plot_wavefunctions(results: list[BasisResult], radius_max: float = 6.0) -> None:
-    """Create the orbital-comparison figure required by Problem 7d(iii).
+    """Create the orbital-comparison figure required by Problem 6d(iii).
 
     Parameters
     ----------
@@ -605,12 +632,11 @@ def plot_wavefunctions(results: list[BasisResult], radius_max: float = 6.0) -> N
     ax.set_title("Hydrogen 1s orbital and Gaussian approximations")
     ax.legend()
     fig.tight_layout()
-    fig.savefig("hydrogen_wavefunctions.pdf")
     plt.show()
 
 
 def plot_radial_probabilities(results: list[BasisResult], radius_max: float = 8.0) -> None:
-    """Create the radial-probability figure required by Problem 7d(iv).
+    """Create the radial-probability figure required by Problem 6d(iv).
 
     Parameters
     ----------
@@ -645,56 +671,134 @@ def plot_radial_probabilities(results: list[BasisResult], radius_max: float = 8.
     ax.set_title("Hydrogen radial probability distribution")
     ax.legend()
     fig.tight_layout()
-    fig.savefig("hydrogen_radial_probability.pdf")
     plt.show()
 
 
-def spin_orbit_matrix_p(zeta: float = 1.0) -> FloatArray:
-    """Construct the p-shell spin-orbit matrix assigned in Problem 9b-c.
+def normalization_constant_fixed_l(alpha: float, angular_momentum: int) -> float:
+    """TODO for Problem 7d: normalize a fixed-``l`` primitive.
 
     Parameters
     ----------
-    zeta : float, optional
-        Scalar spin-orbit coupling factor multiplying the angular operator.
+    alpha : float
+        Positive Gaussian exponent in ``r**l * exp(-alpha * r**2)``.
+    angular_momentum : int
+        Nonnegative angular momentum quantum number ``l``.
 
     Returns
     -------
-    FloatArray
-        Real symmetric 6-by-6 matrix in the uncoupled basis specified in
-        Problem 9.
+    float
+        The normalization constant ``N_i`` from Problem 7d.
 
     Raises
     ------
     ValueError
-        If ``zeta`` is not finite.
+        If ``alpha`` is not positive and finite or if ``angular_momentum`` is
+        not a nonnegative integer.
     """
-    if not np.isfinite(zeta):
-        raise ValueError("zeta must be finite.")
-    raise NotImplementedError("Construct the angular matrix from Problem 9b.")
+    if not np.isfinite(alpha) or alpha <= 0.0:
+        raise ValueError("alpha must be positive and finite.")
+    if not np.isfinite(angular_momentum) or angular_momentum < 0 or int(angular_momentum) != angular_momentum:
+        raise ValueError("angular_momentum must be a nonnegative integer.")
+    # TODO: derive N_i from <chi_i|chi_i> = 1 and implement it here.
+    raise NotImplementedError("Implement the fixed-l normalization constant from Problem 7d.")
 
 
-def solve_spin_orbit_p(zeta: float = 1.0) -> tuple[FloatArray, FloatArray]:
-    """Diagonalize the p-shell spin-orbit model used in Problem 9c.
+def overlap_element_fixed_l(
+    alpha_i: float | FloatArray,
+    alpha_j: float | FloatArray,
+    angular_momentum: int,
+) -> float | FloatArray:
+    """TODO for Problem 7a: overlap element for same-``l`` primitives.
 
     Parameters
     ----------
-    zeta : float, optional
-        Scalar spin-orbit coupling factor used in Problem 9.
+    alpha_i : float or FloatArray
+        Exponent of the first primitive.
+    alpha_j : float or FloatArray
+        Exponent of the second primitive.
+    angular_momentum : int
+        Shared angular momentum quantum number ``l``.
 
     Returns
     -------
-    eigenvalues : FloatArray
-        Spin-orbit eigenvalues in ascending order.
-    eigenvectors : FloatArray
-        Corresponding orthonormal eigenvectors stored by column.
+    float or FloatArray
+        The overlap matrix element ``S_ij``.
     """
-    matrix = spin_orbit_matrix_p(zeta=zeta)
-    eigenvalues, eigenvectors = np.linalg.eigh(matrix)
-    return eigenvalues, eigenvectors
+    # TODO: insert the closed-form result from Problem 7a after you have found N_i.
+    raise NotImplementedError("Implement the fixed-l overlap element from Problem 7a/7d.")
+
+
+def kinetic_element_fixed_l(
+    alpha_i: float | FloatArray,
+    alpha_j: float | FloatArray,
+    angular_momentum: int,
+) -> float | FloatArray:
+    """TODO for Problem 7b: kinetic element for same-``l`` primitives."""
+    # TODO: insert the closed-form result from Problem 7b after you have found N_i.
+    raise NotImplementedError("Implement the fixed-l kinetic element from Problem 7b/7d.")
+
+
+def nuclear_attraction_element_fixed_l(
+    alpha_i: float | FloatArray,
+    alpha_j: float | FloatArray,
+    angular_momentum: int,
+    nuclear_charge: float = 1.0,
+) -> float | FloatArray:
+    """TODO for Problem 7c: nuclear-attraction element for same-``l`` primitives.
+
+    Use the general operator ``-Z / r`` with ``Z = nuclear_charge``.
+    """
+    if not np.isfinite(nuclear_charge) or nuclear_charge <= 0.0:
+        raise ValueError("nuclear_charge must be positive and finite.")
+    # TODO: insert the closed-form result from Problem 7c after you have found N_i.
+    raise NotImplementedError("Implement the fixed-l attraction element from Problem 7c/7d.")
+
+
+def build_matrices_fixed_l(
+    exponents: Iterable[float],
+    angular_momentum: int,
+    nuclear_charge: float = 1.0,
+) -> tuple[FloatArray, FloatArray]:
+    """Assemble the fixed-``l`` Hamiltonian and overlap matrices for Problem 7e."""
+    alpha = np.asarray(list(exponents), dtype=float)
+    if alpha.ndim != 1 or alpha.size == 0:
+        raise ValueError("exponents must be a nonempty one-dimensional sequence.")
+    if np.any(~np.isfinite(alpha)) or np.any(alpha <= 0.0):
+        raise ValueError("All Gaussian exponents must be positive and finite.")
+
+    alpha_i = alpha[:, np.newaxis]
+    alpha_j = alpha[np.newaxis, :]
+    hamiltonian = kinetic_element_fixed_l(
+        alpha_i,
+        alpha_j,
+        angular_momentum,
+    ) + nuclear_attraction_element_fixed_l(
+        alpha_i,
+        alpha_j,
+        angular_momentum,
+        nuclear_charge=nuclear_charge,
+    )
+    overlap = overlap_element_fixed_l(alpha_i, alpha_j, angular_momentum)
+    return hamiltonian, overlap
+
+
+def solve_states_fixed_l(
+    exponents: Iterable[float],
+    angular_momentum: int,
+    nuclear_charge: float = 1.0,
+) -> tuple[FloatArray, FloatArray, FloatArray]:
+    """Solve the fixed-``l`` generalized eigenvalue problem for Problem 7e."""
+    hamiltonian, overlap = build_matrices_fixed_l(
+        exponents,
+        angular_momentum,
+        nuclear_charge=nuclear_charge,
+    )
+    eigenvalues, eigenvectors = eigh(hamiltonian, overlap)
+    return eigenvalues, eigenvectors, overlap
 
 
 def run_single_gaussian_check() -> None:
-    """Run the analytic one-primitive validation specified in Problem 7a.
+    """Run the analytic one-primitive validation specified in Problem 6a.
 
     Returns
     -------
@@ -712,3 +816,14 @@ def run_single_gaussian_check() -> None:
     assert np.isclose(energy, energy_exact_for_one_gaussian, atol=1.0e-10)
     assert np.isclose(coefficients.T @ overlap @ coefficients, 1.0, atol=1.0e-10)
     print("One-Gaussian analytic check passed.")
+
+
+# Problem 7e note:
+# Use angular_momentum = 0 for the s-type subspace and angular_momentum = 1
+# for the p-type subspace. In the l = 0 calculation, the 2s estimate is the
+# second lowest eigenvalue, so it only appears once the basis contains at least
+# two linearly independent s-type primitives. In the l = 1 calculation, the 2p
+# estimate is the lowest eigenvalue. Problem 7e asks you to plot both energy
+# sequences versus basis size, include the exact hydrogenic reference line
+# E_2s = E_2p = -1/8 hartree, and comment on how the finite-basis results
+# compare with the exact hydrogenic Schroedinger prediction.
