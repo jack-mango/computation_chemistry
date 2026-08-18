@@ -1,6 +1,10 @@
 # Pure Angular Momentum and Gaussian Basis Optimization
 
-Author: Jack Mango
+- Author: Jack Mango
+- Affiliation: Graduate Student, Harvard University
+- Email: [jackmango@g.harvard.edu](mailto:jackmango@g.harvard.edu)
+- GitHub: [jack-mango](https://github.com/jack-mango)
+- Updated: August 18, 2026
 
 Student package for a derivation-and-coding homework in computational chemistry.
 

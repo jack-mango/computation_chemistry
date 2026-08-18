@@ -1,6 +1,10 @@
 """Starter code for the Gaussian-basis hydrogen homework.
 
 Author: Jack Mango
+Affiliation: Graduate Student, Harvard University
+Email: mailto:jackmango@g.harvard.edu
+GitHub: https://github.com/jack-mango
+Updated: August 18, 2026
 
 The full spatial basis functions are unnormalized s-type primitives
 
