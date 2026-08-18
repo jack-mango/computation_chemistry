@@ -341,7 +341,7 @@ Let $p_{ij}=\alpha_i+\alpha_j$ and let the nuclear charge be $Z=1$ unless stated
 \end{enumerate}
 
 \subsection*{Problem 6. Coding study: one through six primitives}
-Complete \texttt{hydrogen\_gto\_starter.py}. The starter includes reusable optimization and plotting routines, but the chemistry-facing functions are intentionally incomplete. Use \texttt{hydrogen\_gto\_exploration.ipynb} to call the completed functions, verify results, and generate the requested figures. The notebook provides prompts and scaffolded workflow calls, but the chemistry-facing \texttt{TODO} functions still need to be implemented in the Python module; determine each function's details from its signature and docstring.
+Complete \texttt{hydrogen\_gto\_starter.py}. The starter includes reusable optimization routines and computational helpers, but the chemistry-facing functions are intentionally incomplete. Use the notebook \path{hydrogen_gto_exploration.ipynb} to call the completed functions, verify results, and generate the requested figures. The notebook provides prompts and explicit plotting workflow cells, but the chemistry-facing \texttt{TODO} functions still need to be implemented in the Python module; determine each function's details from its signature and docstring.
 
 \begin{contextbox}
 \textbf{Diagnostics used in Problem 6.}
@@ -422,6 +422,22 @@ Fix angular momentum quantum numbers $l$ and $m$, and consider normalized primit
 \]
 Throughout this problem, take all matrix elements between primitives with the same $l$ and $m$.
 
+\begin{center}
+\renewcommand{\arraystretch}{1.2}
+\begin{tabularx}{0.96\textwidth}{>{\ttfamily}p{0.40\textwidth} X}
+\toprule
+Function & Required implementation \\
+\midrule
+normalization\_constant\_fixed\_l & Evaluate the normalization constant $N_i$ from Part (d). \\
+overlap\_element\_fixed\_l & Evaluate the fixed-$l$ overlap matrix element $S_{ij}$. \\
+kinetic\_element\_fixed\_l & Evaluate the fixed-$l$ kinetic-energy matrix element $T_{ij}$. \\
+nuclear\_attraction\_element\_fixed\_l & Evaluate the fixed-$l$ electron-nucleus attraction matrix element $V_{ij}$ for charge $Z$. \\
+build\_matrices\_fixed\_l & Assemble the fixed-$l$ symmetric $H$ and $S$ matrices from your derived expressions. \\
+\bottomrule
+\end{tabularx}
+\end{center}
+After these functions are implemented, you may use the provided helpers \texttt{solve\_states\_fixed\_l} and \texttt{optimize\_exponents\_fixed\_l} for Part (e). No separate fixed-$l$ wavefunction-evaluation routine is required for this problem, since Part (e) asks only for energy comparisons.
+
 \begin{enumerate}[label=\textbf{7\alph*.}]
   \item Write the overlap matrix element
   \[
@@ -483,7 +499,7 @@ Throughout this problem, take all matrix elements between primitives with the sa
   \right)^{l+3/2}
   }.
   \]
-  \item Extend your code so it can assemble and solve the fixed-$l$ generalized eigenvalue problem. Use that machinery to compare Gaussian-basis estimates for the hydrogen $2s$ and $2p$ energies with $N=1,2,3,4,5,6$ primitives. In the fixed-$l=0$ subspace, take the second-lowest eigenvalue as the $2s$ estimate, so a distinct $2s$ estimate first appears at $N=2$. For the $2p$ sequence, use the lowest eigenvalue in the $l=1$ subspace. Plot the two energy sequences, include a horizontal reference line at the exact hydrogenic value $E_{2s}=E_{2p}=-\frac18\Eh$, and comment on how your finite-basis results compare with the exact hydrogenic Schroedinger prediction that the $2s$ and $2p$ states are degenerate.
+  \item Extend your code so it can assemble and solve the fixed-$l$ generalized eigenvalue problem. Then optimize the exponents within each fixed-$l$ subspace and use that machinery to compare Gaussian-basis estimates for the hydrogen $2s$ and $2p$ energies with $N=1,2,3,4,5,6$ primitives. In the fixed-$l=0$ subspace, take the second-lowest eigenvalue as the $2s$ estimate, so a distinct $2s$ estimate first appears at $N=2$. For the $2p$ sequence, use the lowest eigenvalue in the $l=1$ subspace. Plot the two energy sequences, include a horizontal reference line at the exact hydrogenic value $E_{2s}=E_{2p}=-\frac18\Eh$, and comment on how your finite-basis results compare with the exact hydrogenic Schroedinger prediction that the $2s$ and $2p$ states are degenerate.
   
 \end{enumerate}
 
