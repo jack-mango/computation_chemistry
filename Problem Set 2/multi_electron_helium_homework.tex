@@ -1,0 +1,508 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=0.85in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,bm,mathtools}
+\usepackage{booktabs,tabularx,array}
+\usepackage{physics}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{hyperref}
+
+\definecolor{navy}{HTML}{19324D}
+\definecolor{teal}{HTML}{2B6F73}
+\definecolor{lightgray}{HTML}{F3F5F7}
+\definecolor{darkgray}{HTML}{3D4650}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=teal,
+  pdftitle={Homework: Matrix Elements and Recurrence Relations},
+  pdfauthor={Jack Mango}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Learning Computational Chemistry}
+\rhead{Problem Set 2}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14pt}
+
+\titleformat{\section}{\Large\bfseries\color{navy}}{}{0pt}{}
+\titleformat{\subsection}{\large\bfseries\color{teal}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1.2em}{0.5em}
+\titlespacing*{\subsection}{0pt}{0.9em}{0.35em}
+
+\setlist[enumerate]{itemsep=0.45em, topsep=0.35em}
+\setlist[itemize]{itemsep=0.25em, topsep=0.25em}
+
+\newcommand{\lap}{\nabla^2}
+\newcommand{\Ham}{\hat H}
+\newcommand{\rr}{\bm r}
+\newcommand{\x}{\bm x}
+\newcommand{\He}{\mathrm{He}}
+
+\newenvironment{contextbox}
+{\begin{center}\begin{minipage}{0.94\textwidth}\color{darkgray}\setlength{\parindent}{0pt}\vspace{0.25em}\hrule\vspace{0.55em}}
+{\vspace{0.45em}\hrule\vspace{0.2em}\end{minipage}\end{center}}
+
+\newenvironment{deliverablebox}
+{\begin{center}\begin{minipage}{0.94\textwidth}\setlength{\parindent}{0pt}\color{darkgray}\vspace{0.25em}\hrule\vspace{0.55em}}
+{\vspace{0.45em}\hrule\vspace{0.2em}\end{minipage}\end{center}}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries\color{navy} Problem Set 2: Matrix Elements and Recurrence Relations}\\[0.35em]
+  {\large Jack Mango}\\[0.15em]
+  {\normalsize Graduate Student, Harvard University}\\[0.15em]
+  {\normalsize \href{mailto:jackmango@g.harvard.edu}{jackmango@g.harvard.edu} \quad $\cdot$ \quad \href{https://github.com/jack-mango}{github.com/jack-mango}}\\[0.15em]
+  {\normalsize September 3, 2026}\\[0.5em]
+\end{center}
+
+\begin{contextbox}
+\textbf{Purpose.}
+Extend the Gaussian-basis methods of Problem Set 1 to two-electron systems.
+Derive electron--electron Coulomb integrals, construct wavefunctions with the required exchange symmetry, and use Slater determinants to extend the matrix-element rules to many electrons.
+\end{contextbox}
+
+\section*{Files and conventions}
+The written problems below are self-contained.
+All Gaussian primitives in this set are centered on the same nucleus and are $s$-type unless a problem explicitly specifies different centers or higher angular momentum.
+
+Use atomic units throughout.
+The symbol $\alpha_i$ denotes a Gaussian exponent; spin kets will be written as
+$\ket{\omega_\uparrow}$ and $\ket{\omega_\downarrow}$ so that there is no ambiguity.
+Represent orbital states by kets $\ket{\chi_a}$; their coordinate representations
+are $\chi_a(\rr)=\ip{\rr}{\chi_a}$ when evaluating integrals.
+For compactness, all Gaussian functions can be taken to be real.
+
+\section*{Notation and useful identities}
+For $p>0$ and nonnegative integers $n$,
+\[
+\int_{-\infty}^{\infty}x^n e^{-px^2}\dd x
+=\begin{cases}
+\displaystyle p^{-(n+1)/2}\Gamma\!\left(\frac{n+1}{2}\right), & n\text{ even},\\[0.5em]
+0, & n\text{ odd}.
+\end{cases}
+\]
+
+\section{Problems}
+
+\subsection*{Problem 1. Off center single electron matrix elements}
+\begin{enumerate}[label=\textbf{1\alph*.}]
+  \item
+  The product of two gaussians is necessarily gaussian. Therefore we can write,
+  \[
+  e^{-\alpha|\mathbf r-\mathbf A|^2-\beta|\mathbf r-\mathbf B|^2}
+  =
+  e^{-p|\mathbf r-\mathbf P|^2-\Delta_{AB}}
+  \]
+  Determine what $\mathbf P$ and $\Delta_{AB}$ are in terms of $\mathbf A$, $\mathbf B$, $\alpha$, and $\beta$.
+
+  \item Let $a$ and $b$ be nonnegative integers and let $A$ and $B$ be constants.
+  Define the one-dimensional Gaussian product center
+  \[
+  P=\frac{\alpha A+\beta B}{\alpha+\beta},
+  \qquad \alpha,\beta>0,
+  \]
+  where $\alpha$ and $\beta$ are the Gaussian exponents associated with centers $A$ and $B$, respectively.
+  Use the binomial theorem to write
+  \[
+  (x-A)^a(x-B)^b=\sum_{n=0}^{a+b}c_n(x-P)^n.
+  \]
+  Derive an explicit expression for $c_n$ in terms of $a$, $b$, $P-A$, and $P-B$, including the summation limits.
+
+  \item Consider two normalized Cartesian Gaussian primitive kets with arbitrary
+  angular momentum centered at positions $\mathbf A$ and $\mathbf B$, which
+  need not coincide. Their coordinate representations are
+  \[
+  \begin{aligned}
+  \ip{\rr}{\chi_{\alpha,\mathbf a,\mathbf A}}
+  &=N_{\mathbf a}(\alpha)\left(\prod_{j=x,y,z}(r_j-A_j)^{a_j}\right)
+  e^{-\alpha|\rr-\mathbf A|^2},\\
+  \ip{\rr}{\chi_{\beta,\mathbf b,\mathbf B}}
+  &=N_{\mathbf b}(\beta)\left(\prod_{j=x,y,z}(r_j-B_j)^{b_j}\right)
+  e^{-\beta|\rr-\mathbf B|^2}.
+  \end{aligned}
+  \]
+  Here $\mathbf a=(a_x,a_y,a_z)$ and $\mathbf b=(b_x,b_y,b_z)$ have nonnegative integer components, with total Cartesian degrees $L_a=a_x+a_y+a_z$ and $L_b=b_x+b_y+b_z$.
+  $N_{\mathbf a}(\alpha)$ and $N_{\mathbf b}(\beta)$ are normalization constants.
+  For compactness, write these primitive kets as $\ket{\chi_a}$ and $\ket{\chi_b}$.
+  Define the unnormalized one-dimensional overlaps along each Cartesian axis by
+  \[
+  S_{a_i b_i}=\int_{-\infty}^{\infty}
+  (r_i-A_i)^{a_i}(r_i-B_i)^{b_i}
+  e^{-\alpha(r_i-A_i)^2-\beta(r_i-B_i)^2}\dd r_i,
+  \qquad i=x,y,z.
+  \]
+  The corresponding three-dimensional unnormalized overlap is
+  \[
+  S_{\mathbf a\mathbf b}=\prod_{i=x,y,z}S_{a_i b_i}
+  =S_{a_x b_x}S_{a_y b_y}S_{a_z b_z}.
+  \]
+  Using Parts (a) and (b), evaluate these factors and hence the normalized
+  one-electron overlap integral
+  \[
+  S_{ab}=\int \chi_a(\rr)\chi_b(\rr)\dd^3r
+  =N_{\mathbf a}(\alpha)N_{\mathbf b}(\beta)S_{\mathbf a\mathbf b}.
+  \]
+  Express your answer as finite sums using $N_{\mathbf a}(\alpha)$, $N_{\mathbf b}(\beta)$, $p=\alpha+\beta$, $\Delta_{AB}$, $\mathbf P$, and $c_n$. Evaluate all remaining integrals.
+
+  \item Using the overlap integral from Part (c), determine the positive normalization coefficient $N_{\mathbf a}(\alpha)$ by imposing $S_{aa}=1$.
+  Express your answer explicitly in terms of $\alpha$ and the Cartesian powers $a_x$, $a_y$, and $a_z$. Your final expression should contain no unevaluated integrals.
+
+  \item Derive recurrence relations for Cartesian Gaussian overlap integrals.
+  For this part, use the unnormalized primitives
+  \[
+  g_{\mathbf a}(\rr)=\prod_{k=x,y,z}(r_k-A_k)^{a_k}
+  e^{-\alpha|\rr-\mathbf A|^2},\qquad
+  g_{\mathbf b}(\rr)=\prod_{k=x,y,z}(r_k-B_k)^{b_k}
+  e^{-\beta|\rr-\mathbf B|^2},
+  \]
+  so that the unnormalized overlap defined in Part (c) is
+  $S_{\mathbf a\mathbf b}=\int_{\mathbb R^3}
+  g_{\mathbf a}g_{\mathbf b}\dd^3r$.
+  Here $\mathbf e_j$ increases the Cartesian power along axis $j$ by one,
+  $p=\alpha+\beta$, and $\mathbf P$ is the Gaussian product center.
+  Express $S_{\mathbf a+\mathbf e_j,\mathbf b}$ in terms of
+  $S_{\mathbf a\mathbf b}$, $S_{\mathbf a-\mathbf e_j,\mathbf b}$,
+  and $S_{\mathbf a,\mathbf b-\mathbf e_j}$, then derive the analogous
+  recurrence for $S_{\mathbf a,\mathbf b+\mathbf e_j}$.
+  Give the starting value $S_{\mathbf 0\mathbf 0}$ and explain how to handle
+  terms whose lowering coefficient is zero. Explain how to recover the
+  normalized overlaps of Part (c) from these unnormalized integrals.
+
+  \textit{Hint:} Write
+  \[
+  \begin{aligned}
+  S_{\mathbf a+\mathbf e_j,\mathbf b}
+  ={}&(P_j-A_j)S_{\mathbf a\mathbf b}\\
+  &+\int_{\mathbb R^3}(r_j-P_j)
+  g_{\mathbf a}g_{\mathbf b}\,d^3r.
+  \end{aligned}
+  \]
+  Use $\partial_{r_j}e^{-p|\rr-\mathbf P|^2}
+  =-2p(r_j-P_j)e^{-p|\rr-\mathbf P|^2}$ and integrate by parts.
+
+  \item Consider the one-dimensional Cartesian Gaussian factor
+  \[
+  f_a(x)=(x-A)^a e^{-\alpha(x-A)^2},
+  \qquad a=0,1,2,\ldots.
+  \]
+  First, evaluate $\dd^2 f_a/\dd x^2$ explicitly in terms of powers of $(x-A)$ and the Gaussian exponential.
+  Show that your result can be written as a linear combination of $f_{a-2}(x)$, $f_a(x)$, and $f_{a+2}(x)$, with explicit coefficients in terms of $a$ and $\alpha$.
+
+  \item Evaluate the kinetic-energy matrix element
+  \[
+  T_{ab}=-\frac12\int \chi_a(\rr)\lap\chi_b(\rr)\dd^3r.
+  \]
+  Can you express your final answer as a linear combination of overlap integrals?
+
+\end{enumerate}
+
+\subsection*{Problem 2. Nuclear-attraction integrals}
+Use the normalized Cartesian Gaussian primitives from Problem 1.
+For the multi-index $\mathbf m=(m_x,m_y,m_z)$, write
+$M=m_x+m_y+m_z$. Vector summation bounds are interpreted componentwise.
+\begin{enumerate}[label=\textbf{2\alph*.}]
+  \item For $x\neq0$, evaluate
+  \[
+  \int_0^\infty e^{-s^2x^2}\dd s.
+  \]
+
+  \item Consider the nuclear-attraction matrix element
+  \[
+  V^{(\mathbf C)}_{ab}=-Z\int
+  \frac{\chi_a(\rr)\chi_b(\rr)}{|\rr-\mathbf C|}\dd^3r,
+  \]
+  where a nucleus of charge $Z$ is located at $\mathbf C$.
+  Using the polynomial expansion and Gaussian product from Problem 1:
+  \[
+  \chi_a(\rr)\chi_b(\rr)
+  =N_{\mathbf a}(\alpha)N_{\mathbf b}(\beta)e^{-\Delta_{AB}}
+  \sum_{\mathbf n}c_{\mathbf n}
+  \prod_{j=x,y,z}(r_j-P_j)^{n_j}e^{-p|\rr-\mathbf P|^2}.
+  \]
+  Here $p=\alpha+\beta$, $0\leq n_j\leq a_j+b_j$, and
+  $c_{\mathbf n}=c_{n_x}^{(x)}c_{n_y}^{(y)}c_{n_z}^{(z)}$, with each
+  one-dimensional coefficient obtained from Problem 1(b). Therefore,
+  \[
+  V^{(\mathbf C)}_{ab}=-Z
+  N_{\mathbf a}(\alpha)N_{\mathbf b}(\beta)e^{-\Delta_{AB}}
+  \sum_{\mathbf n}c_{\mathbf n} J_{\mathbf n}.
+  \]
+  Where,
+  \[
+  J_{\mathbf n}=\int_{\mathbb R^3}
+  \left[\prod_{j=x,y,z}(r_j-P_j)^{n_j}\right]
+  \frac{e^{-p|\rr-\mathbf P|^2}}{|\rr-\mathbf C|}\dd^3r.
+  \]
+  Your result from part 2a can be used to write the coulomb potential as an integral over a new gaussian centered
+  at a new point $\mathbf{Q}$, which depends on the integration variable $s$ and the origin of the attraction potential $\mathbf{C}$.
+  Determine what $\mathbf{Q}$ is.
+
+  \item Using the center $\mathbf Q$ found in Part (b), rewrite the polynomial
+  factors about $\mathbf Q$ rather than $\mathbf P$. For each Cartesian axis,
+  we write
+  \[
+  r_j-P_j=(r_j-Q_j)+(Q_j-P_j).
+  \]
+  We again use the binomial theorem to write powers of $r_j - P_j$ as a finite sum of powers of $(r_j-Q_j)$ and $(Q_j-P_j)$.
+  After some simplification we can write,
+  \[
+  J_{\mathbf n} = \frac{2}{\sqrt\pi}
+  \sum_{\mathbf 0\leq\mathbf m\leq\mathbf n}
+  D_{\mathbf n,\mathbf m}
+  \int_0^\infty \dd s\,
+  \frac{e^{-\frac{ps^2}{p+s^2}|\mathbf P-\mathbf C|^2}}
+  {(p+s^2)^{(M+3)/2}}
+  \prod_{j=x,y,z}(Q_j(s)-P_j)^{n_j-m_j}.
+  \]
+  The sum runs over
+  $0\leq m_j\leq n_j$ for each Cartesian axis.
+  Determine the coefficients $D_{\mathbf n,\mathbf m}$ explicitly.
+
+  \item To evaluate the remaining $s$ integrals, use the substitution
+  \[
+  \boxed{t=\frac{s}{\sqrt{p+s^2}},\qquad
+  s=\frac{\sqrt p\,t}{\sqrt{1-t^2}}.}
+  \]
+  Find $\dd s/\dd t$ and the new limits. Express $p+s^2$, $\mathbf Q-\mathbf P$,
+  and the remaining exponential factor in terms of $t$.
+
+  \item Show that we can write
+  \[
+  J_{\mathbf n} = \frac{2\pi}{p}
+  \sum_{\mathbf m=\mathbf 0}^{\lfloor\mathbf n/2\rfloor}
+  D_{\mathbf n,\mathbf m}
+  \sum_{k=0}^{M}(-1)^k\binom{M}{k}
+  F_{N-2M+k}(p|\mathbf P-\mathbf C|^2).
+  \]
+  Here $N=n_x+n_y+n_z$, $M=m_x+m_y+m_z$, and the vector upper limit means
+  $0\leq m_j\leq\lfloor n_j/2\rfloor$ for each $j=x,y,z$.
+\end{enumerate}
+
+\subsection*{Problem 3. The two-electron Coulomb matrix element}
+Use four normalized Cartesian Gaussian primitives from Problem 1, with
+exponents $\alpha,\beta,\gamma,\delta$ and centers
+$\mathbf A,\mathbf B,\mathbf C,\mathbf D$, respectively. Use chemistry
+notation $(ab|cd)$, in which $a,b$ share electron coordinate $\rr_1$ and
+$c,d$ share $\rr_2$.
+\[
+(ab|cd)=\mel{\chi_a(1)\chi_c(2)}{r_{12}^{-1}}{\chi_b(1)\chi_d(2)} = \iint\chi_a(\rr_1)\chi_b(\rr_1)
+\frac{1}{r_{12}}\chi_c(\rr_2)\chi_d(\rr_2)\dd^3r_1\dd^3r_2.
+\]
+\begin{enumerate}[label=\textbf{3\alph*.}]
+  \item
+  The first step to evaluating this integral is to rewrite each pair of orbitals with like spatial coordinates
+  as a linear combination of orbitals centered on a common point. Let's define the two Gaussian product exponents and centers by
+  \[
+  p=\alpha+\beta,\quad \mathbf P=\frac{\alpha\mathbf A+\beta\mathbf B}{p},
+  \qquad
+  q=\gamma+\delta,\quad \mathbf Q=\frac{\gamma\mathbf C+\delta\mathbf D}{q}.
+  \]
+  Then we can write
+  \[
+  \begin{aligned}
+  (ab|cd)={}&N_{\mathbf a}(\alpha)N_{\mathbf b}(\beta)
+  N_{\mathbf c}(\gamma)N_{\mathbf d}(\delta)
+  e^{-\Delta_{AB}-\Delta_{CD}}\\
+  &\times\sum_{\mathbf n=\mathbf 0}^{\mathbf a+\mathbf b}
+  \sum_{\boldsymbol\ell=\mathbf 0}^{\mathbf c+\mathbf d}
+  c_{\mathbf n}^{AB}c_{\boldsymbol\ell}^{CD}
+  K_{\mathbf n,\boldsymbol\ell},
+  \end{aligned}
+  \]
+  We define the auxiliary repulsion integral to be
+  \[
+  \begin{aligned}
+  K_{\mathbf n,\boldsymbol\ell}=\iint &
+  \left[\prod_{j=x,y,z}(r_{1j}-P_j)^{n_j}(r_{2j}-Q_j)^{\ell_j}\right]\\
+  &\times\frac{e^{-p|\rr_1-\mathbf P|^2}
+  e^{-q|\rr_2-\mathbf Q|^2}}{|\rr_1-\rr_2|}\dd^3r_1\dd^3r_2.
+  \end{aligned}
+  \]
+  Determine $\Delta_{AB}$ and $\Delta_{CD}$ and as well as $c_{\mathbf n}^{AB}$ and $c_{\boldsymbol\ell}^{CD}$.
+
+  \item Now we begin to tackle the auxiliary repulsion integral. Let,
+  \[
+  \mathbf u=\rr_1-\rr_2,\qquad
+  \mathbf R=\frac{p\rr_1+q\rr_2}{p+q},\qquad
+  \boldsymbol\Delta=\mathbf P-\mathbf Q,\qquad
+  \mathbf W=\frac{p\mathbf P+q\mathbf Q}{p+q}.
+  \]
+  Find the inverse transformation and its volume Jacobian. Show that
+  \[
+  p|\rr_1-\mathbf P|^2+q|\rr_2-\mathbf Q|^2
+  =(p+q)|\mathbf R-\mathbf W|^2
+  +\rho|\mathbf u-\boldsymbol\Delta|^2,
+  \qquad \rho=\frac{pq}{p+q}.
+  \]
+  What does the Coulomb denominator become?
+
+  \item Set $\mathbf v=\mathbf R-\mathbf W$ and
+  $\mathbf w=\mathbf u-\boldsymbol\Delta$. The polynomial factors become
+  \[
+  r_{1j}-P_j=v_j+\frac{q}{p+q}w_j,\qquad
+  r_{2j}-Q_j=v_j-\frac{p}{p+q}w_j.
+  \]
+  Use the binomial theorem to determine the coefficients in
+  \[
+  \left(v_j+\frac{q}{p+q}w_j\right)^{n_j}
+  \left(v_j-\frac{p}{p+q}w_j\right)^{\ell_j}
+  =\sum_{k_j=0}^{n_j+\ell_j}
+  A_{n_j,\ell_j,k_j}\,v_j^{n_j+\ell_j-k_j}w_j^{k_j}.
+  \]
+  After integrating over $\mathbf v$, we can write
+  \[
+  K_{\mathbf n,\boldsymbol\ell}
+  =\sum_{k_x=0}^{n_x+\ell_x}
+  \sum_{k_y=0}^{n_y+\ell_y}
+  \sum_{k_z=0}^{n_z+\ell_z}
+  B_{\mathbf n,\boldsymbol\ell,\mathbf k}\,
+  \mathcal J_{\mathbf k},
+  \]
+  where
+  \[
+  \mathcal J_{\mathbf k}=\int_{\mathbb R^3}
+  \left[\prod_{j=x,y,z}(u_j-\Delta_j)^{k_j}\right]
+  \frac{e^{-\rho|\mathbf u-\boldsymbol\Delta|^2}}{|\mathbf u|}\dd^3u.
+  \]
+  Determine $B_{\mathbf n,\boldsymbol\ell,\mathbf k}$ explicitly by evaluating
+  the Gaussian moments over $\mathbf v$.
+
+  The remaining $\mathcal J_{\mathbf k}$ is precisely the auxiliary
+  nuclear-attraction integral $J_{\mathbf n}$ from Problem 2(b), with
+  $\mathbf n\to\mathbf k$, $p\to\rho$, $\mathbf P\to\boldsymbol\Delta$,
+  and $\mathbf C\to\mathbf 0$. Its evaluation can therefore be reused directly.
+\end{enumerate}
+
+\subsection*{Problem 4. Boys functions and Gaussian Coulomb integrals}
+Boys functions arise in the evaluation of nuclear-attraction and electron-repulsion integrals over Gaussian basis functions in \emph{ab initio} calculations.
+For a nonnegative integer $n$ and a dimensionless argument $T\geq 0$, define
+\[
+F_n(T)=\int_0^1 t^{2n}e^{-Tt^2}\dd t.
+\]
+
+\begin{enumerate}[label=\textbf{4\alph*.}]
+  \item \textbf{Derivative identity.}
+  Starting from the defining integral, prove that
+  \[
+  \boxed{\frac{\dd}{\dd T}F_n(T)=-F_{n+1}(T).}
+  \]
+  Justify differentiating under the integral sign.
+  Hence show that, for any nonnegative integer $k$,
+  \[
+  \frac{\dd^k}{\dd T^k}F_n(T)=(-1)^kF_{n+k}(T).
+  \]
+
+  \item \textbf{Recurrence between adjacent orders.}
+  Use integration by parts to prove that
+  \[
+  \boxed{(2n+1)F_n(T)=2T F_{n+1}(T)+e^{-T}.}
+  \]
+  Rearrange your result into the commonly used upward recurrence, valid for $T>0$,
+  \[
+  \boxed{F_{n+1}(T)=\frac{(2n+1)F_n(T)-e^{-T}}{2T}.}
+  \]
+\end{enumerate}
+
+\subsection*{Problem 5. One- and two-electron operators in an $n$-electron basis}
+Include spin by using the spin-orbital kets
+\[
+\ket{\varphi_p}=\ket{\chi_{a_p}}\otimes\ket{\omega_{\sigma_p}},
+\qquad \sigma_p\in\{\uparrow,\downarrow\},
+\qquad \ip{\omega_\sigma}{\omega_\tau}=\delta_{\sigma\tau}.
+\]
+Each label $p$ specifies both a spatial orbital $a_p$ and a spin $\sigma_p$.
+Do not assume the spatial orbital kets are orthogonal. Use the spatial
+overlaps $S_{ab}=\ip{\chi_a}{\chi_b}$ and keep the spin Kronecker deltas
+explicit in your final answers.
+Let $I=(i_1,\ldots,i_n)$ and $J=(j_1,\ldots,j_n)$ label the product kets
+\[
+\ket{\psi_I}=\bigotimes_{\ell=1}^n\ket{\varphi_{i_\ell}}_\ell,
+\qquad
+\ket{\psi_J}=\bigotimes_{\ell=1}^n\ket{\varphi_{j_\ell}}_\ell.
+\]
+The subscript $\ell$ labels the electron's tensor factor.
+These product kets have not yet been antisymmetrized.
+\begin{enumerate}[label=\textbf{5\alph*.}]
+  \item Let $\hat f(k)$ act only on electron $k$, with $1\leq k\leq n$ and be independent of spin. Express
+  $\mel{\psi_I}{\hat f(k)}{\psi_J}$ in terms of the one-electron matrix elements
+  $f_{pq}=\mel{\varphi_p}{\hat f}{\varphi_q}$, spatial overlaps $S_{ab}$,
+  and explicit spin Kronecker deltas.
+
+  \item Let $\hat g(k,l)$ act only on electrons $k$ and $l$, with
+  $1\leq k,l\leq n$ and $k\neq l$ and be independent of spin. Express
+  $\mel{\psi_I}{\hat g(k,l)}{\psi_J}$ in terms of the two-electron matrix elements
+  \[
+  g_{pq,rs}=\mel{\varphi_p\varphi_q}{\hat g(1,2)}{\varphi_r\varphi_s}
+  \]
+  and spatial overlaps $S_{ab}$ with explicit spin Kronecker deltas, where
+  $\ket{\varphi_p\varphi_q}=\ket{\varphi_p}_1\otimes\ket{\varphi_q}_2$.
+\end{enumerate}
+
+\subsection*{Problem 6. Proof of the $n$-electron Slater--Condon rules}
+Consider an orthonormal basis of spin-orbital kets $\{\ket{\varphi_p}\}$,
+with $\ip{\varphi_p}{\varphi_q}=\delta_{pq}$. Let $\hat f$ be a Hermitian one-electron operator and $\hat g$ a Hermitian
+two-electron operator invariant under interchange of its two electrons.
+Consider
+\[
+\Ham=\sum_{k=1}^n\hat f(k)+\sum_{1\leq p<q\leq n}\hat g(p,q).
+\]
+Use the notation of Problem 5 in the spin-orbital basis:
+\[
+f_{pq}=\mel{\varphi_p}{\hat f}{\varphi_q},\qquad
+g_{pq,rs}=\mel{\varphi_p\varphi_q}{\hat g(1,2)}{\varphi_r\varphi_s},
+\]
+where paired kets denote tensor products as in Problem 5(b).
+A substitution replaces one occupied spin-orbital by an unoccupied one;
+compare occupied sets, not positions in their ordered lists.
+
+\begin{enumerate}[label=\textbf{6\alph*.}]
+
+  \item For an ordered list $I=(i_1,\ldots,i_n)$ of distinct occupied
+  spin-orbitals, define the product ket and Slater determinant ket by
+  \[
+  \ket{I}=\bigotimes_{k=1}^n\ket{\varphi_{i_k}}_k,
+  \qquad
+  \ket{\Phi_I}=\frac{1}{\sqrt{n!}}
+  \sum_{\pi\in S_n}\operatorname{sgn}(\pi)\hat P_\pi\ket{I}.
+  \]
+  Here $S_n$ is the set of permutations of $n$ electrons, and $\hat P_\pi$
+  permutes the electron tensor factors according to $\pi$.
+  The sign $\operatorname{sgn}(\pi)$ is $+1$ for an even permutation and $-1$ for an odd one.
+  Prove the Slater-Condon rules:
+  \[
+  \mel{\Phi_I}{\Ham}{\Phi_I}
+  =\sum_{p\in I}f_{pp}+\frac12\sum_{p,q\in I}\big(g_{pq,pq}-g_{pq,qp}\big).
+  \]
+
+  \item Prove the single- and double-substitution rules:
+  \[
+  \begin{aligned}
+  \mel{\Phi_{aK}}{\Ham}{\Phi_{bK}}
+  &=f_{ab}+\sum_{k\in K}\big(g_{ak,bk}-g_{ak,kb}\big),\\
+  \mel{\Phi_{abK}}{\Ham}{\Phi_{cdK}}&=g_{ab,cd}-g_{ab,dc}.
+  \end{aligned}
+  \]
+  Here $K$ is the shared ordered list of $n-1$ or $n-2$ spin-orbitals,
+  respectively; the differing labels are distinct and absent from $K$.
+\end{enumerate}
+
+\section*{Suggested references}
+\begin{itemize}
+  \item C.~J. Cramer, \emph{Essentials of Computational Chemistry}, chapters on Gaussian basis functions and many-electron wavefunctions.
+  \item A.~Szabo and N.~S. Ostlund, \emph{Modern Quantum Chemistry}, sections on Slater determinants and Slater--Condon rules.
+  \item Any standard quantum-chemistry reference covering electron-repulsion integrals and variational calculations for helium.
+\end{itemize}
+
+\end{document}
