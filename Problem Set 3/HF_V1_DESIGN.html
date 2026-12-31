@@ -1,0 +1,1107 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>hf_v1 software design</title>
+  <style>
+    :root { color-scheme: light; --ink: #243346; --muted: #607184; --accent: #226d76; --line: #dce4eb; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: #f4f7fa; color: var(--ink); font: 17px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    a { color: var(--accent); text-underline-offset: .18em; }
+    a:hover { text-decoration-thickness: 2px; }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .layout { max-width: 1490px; margin: 0 auto; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 36px; padding: 40px 32px; }
+    aside { position: sticky; top: 32px; align-self: start; max-height: calc(100vh - 64px); overflow: auto; font-size: 14px; }
+    .label { margin: 0 0 12px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    nav ul { padding-left: 15px; list-style: none; }
+    nav > ul { padding: 0; }
+    nav li { margin: 9px 0; }
+    nav a { text-decoration: none; }
+    .actions { display: flex; gap: 14px; align-items: center; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+    button { color: var(--accent); background: white; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; font: inherit; }
+    main { min-width: 0; background: white; border: 1px solid var(--line); border-radius: 12px; padding: 42px 48px; }
+    h1, h2, h3 { line-height: 1.25; letter-spacing: -.025em; scroll-margin-top: 30px; }
+    h1 { margin-top: 0; font-size: 2.15rem; }
+    h2 { margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--line); font-size: 1.55rem; }
+    h3 { margin-top: 2.2rem; font-size: 1.2rem; color: var(--accent); }
+    p { margin: 1rem 0; }
+    li { margin: .45rem 0; }
+    code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: .85em; background: #f0f4f7; padding: .12em .3em; border-radius: 3px; }
+    pre { overflow-x: auto; padding: 20px; background: #f5f8fa; border: 1px solid var(--line); border-radius: 8px; line-height: 1.6; }
+    pre code { padding: 0; background: transparent; font-size: 13px; }
+    div.sourceCode { margin: 1.5rem 0; }
+    div.sourceCode pre { margin: 0; }
+    .table-scroll { overflow-x: auto; margin: 1.5rem 0; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    th { background: #edf3f7; font-weight: 650; }
+    tbody tr:nth-child(even) { background: #fafcfd; }
+    .equation { overflow-x: auto; padding: 1rem .1rem; margin: 1.4rem 0; }
+    math { font-size: 1.08em; }
+    pre.mermaid { background: white; text-align: center; }
+    .mermaid svg { height: auto; }
+    .diagram-note { color: var(--muted); font-size: .85rem; }
+    @media (max-width: 1000px) {
+      .layout { grid-template-columns: minmax(0, 1fr); padding: 20px 16px; gap: 20px; }
+      aside { position: static; max-height: none; }
+      nav { columns: 2; }
+      main { padding: 28px 24px; }
+    }
+    @media (max-width: 600px) {
+      body { font-size: 16px; }
+      nav { columns: 1; }
+      h1 { font-size: 1.8rem; }
+      main { padding: 24px 16px; }
+    }
+    @media print {
+      body { background: white; font-size: 11pt; }
+      .layout { display: block; padding: 0; }
+      aside { display: none; }
+      main { border: 0; padding: 0; }
+      h2, h3 { break-after: avoid; }
+      pre, .equation, table, .mermaid { break-inside: avoid; }
+      pre { white-space: pre-wrap; }
+      a { color: inherit; }
+    }
+pre > code.sourceCode { white-space: pre; position: relative; }
+pre > code.sourceCode > span { display: inline-block; line-height: 1.25; }
+pre > code.sourceCode > span:empty { height: 1.2em; }
+.sourceCode { overflow: visible; }
+code.sourceCode > span { color: inherit; text-decoration: inherit; }
+div.sourceCode { margin: 1em 0; }
+pre.sourceCode { margin: 0; }
+@media screen {
+div.sourceCode { overflow: auto; }
+}
+@media print {
+pre > code.sourceCode { white-space: pre-wrap; }
+pre > code.sourceCode > span { text-indent: -5em; padding-left: 5em; }
+}
+pre.numberSource code
+  { counter-reset: source-line 0; }
+pre.numberSource code > span
+  { position: relative; left: -4em; counter-increment: source-line; }
+pre.numberSource code > span > a:first-child::before
+  { content: counter(source-line);
+    position: relative; left: -1em; text-align: right; vertical-align: baseline;
+    border: none; display: inline-block;
+    -webkit-touch-callout: none; -webkit-user-select: none;
+    -khtml-user-select: none; -moz-user-select: none;
+    -ms-user-select: none; user-select: none;
+    padding: 0 4px; width: 4em;
+    color: #aaaaaa;
+  }
+pre.numberSource { margin-left: 3em; border-left: 1px solid #aaaaaa;  padding-left: 4px; }
+div.sourceCode
+  {   }
+@media screen {
+pre > code.sourceCode > span > a:first-child::before { text-decoration: underline; }
+}
+code span.al { color: #ff0000; font-weight: bold; } /* Alert */
+code span.an { color: #60a0b0; font-weight: bold; font-style: italic; } /* Annotation */
+code span.at { color: #7d9029; } /* Attribute */
+code span.bn { color: #40a070; } /* BaseN */
+code span.bu { } /* BuiltIn */
+code span.cf { color: #007020; font-weight: bold; } /* ControlFlow */
+code span.ch { color: #4070a0; } /* Char */
+code span.cn { color: #880000; } /* Constant */
+code span.co { color: #60a0b0; font-style: italic; } /* Comment */
+code span.cv { color: #60a0b0; font-weight: bold; font-style: italic; } /* CommentVar */
+code span.do { color: #ba2121; font-style: italic; } /* Documentation */
+code span.dt { color: #902000; } /* DataType */
+code span.dv { color: #40a070; } /* DecVal */
+code span.er { color: #ff0000; font-weight: bold; } /* Error */
+code span.ex { } /* Extension */
+code span.fl { color: #40a070; } /* Float */
+code span.fu { color: #06287e; } /* Function */
+code span.im { } /* Import */
+code span.in { color: #60a0b0; font-weight: bold; font-style: italic; } /* Information */
+code span.kw { color: #007020; font-weight: bold; } /* Keyword */
+code span.op { color: #666666; } /* Operator */
+code span.ot { color: #007020; } /* Other */
+code span.pp { color: #bc7a00; } /* Preprocessor */
+code span.sc { color: #4070a0; } /* SpecialChar */
+code span.ss { color: #bb6688; } /* SpecialString */
+code span.st { color: #4070a0; } /* String */
+code span.va { color: #19177c; } /* Variable */
+code span.vs { color: #4070a0; } /* VerbatimString */
+code span.wa { color: #60a0b0; font-weight: bold; font-style: italic; } /* Warning */
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside aria-label="Document navigation">
+      <p class="label">Problem Set 3 · Design notes</p>
+      <nav aria-label="Contents"><ul>
+<li><a href="#hf_v1-software-design">hf_v1 software design</a>
+<ul>
+<li><a href="#classes-and-data-structures">1. Classes and data structures</a>
+<ul>
+<li><a href="#organization-and-shared-conventions">Organization and shared conventions</a></li>
+<li><a href="#nucleus-one-nuclear-charge-and-position"><code>Nucleus</code> — one nuclear charge and position</a></li>
+<li><a href="#molecule-fixed-nuclear-geometry"><code>Molecule</code> — fixed nuclear geometry</a></li>
+<li><a href="#center-how-a-primitive-gets-its-position"><code>Center</code> — how a primitive gets its position</a></li>
+<li><a href="#primitivegaussian-a-spatial-basis-specification"><code>PrimitiveGaussian</code> — a spatial basis specification</a></li>
+<li><a href="#occupations-electron-numbers-and-orbital-selection"><code>Occupations</code> — electron numbers and orbital selection</a></li>
+<li><a href="#hfproblem-complete-input-to-one-calculation"><code>HFProblem</code> — complete input to one calculation</a></li>
+<li><a href="#gaussian-a-primitive-resolved-for-one-geometry"><code>Gaussian</code> — a primitive resolved for one geometry</a></li>
+<li><a href="#integrals-fixed-arrays-consumed-by-scf"><code>Integrals</code> — fixed arrays consumed by SCF</a></li>
+<li><a href="#scfsettings-iteration-controls"><code>SCFSettings</code> — iteration controls</a></li>
+<li><a href="#scfiteration-one-convergence-history-entry"><code>SCFIteration</code> — one convergence-history entry</a></li>
+<li><a href="#scfresult-output-of-an-scf-attempt"><code>SCFResult</code> — output of an SCF attempt</a></li>
+<li><a href="#module-constants-and-local-data-structures">Module constants and local data structures</a></li>
+</ul></li>
+<li><a href="#major-algorithms-and-function-interfaces">2. Major algorithms and function interfaces</a>
+<ul>
+<li><a href="#constructing-molecular-and-atomic-inputs">Constructing molecular and atomic inputs</a></li>
+<li><a href="#standalone-species-handlers-and-result-selection">Standalone species handlers and result selection</a></li>
+<li><a href="#progress-reporting">Progress reporting</a></li>
+<li><a href="#h₂-geometry-scan-and-rotational-constant">H₂ geometry scan and rotational constant</a></li>
+<li><a href="#helium-exponent-optimization">Helium exponent optimization</a></li>
+<li><a href="#resolving-centers-and-assembling-the-integral-arrays">Resolving centers and assembling the integral arrays</a></li>
+<li><a href="#scalar-integral-algorithms">Scalar integral algorithms</a></li>
+<li><a href="#evaluating-boys-functions-by-recurrence">Evaluating Boys functions by recurrence</a></li>
+<li><a href="#solving-an-orbital-eigenproblem">Solving an orbital eigenproblem</a></li>
+<li><a href="#constructing-densities-fock-matrices-and-energy">Constructing densities, Fock matrices, and energy</a></li>
+<li><a href="#closed-shell-rhf-mode">Closed-shell RHF mode</a></li>
+<li><a href="#scf-iteration-and-convergence">SCF iteration and convergence</a></li>
+<li><a href="#cost-and-implementation-scope">Cost and implementation scope</a></li>
+</ul></li>
+<li><a href="#persistence-and-lifetime-of-data">3. Persistence and lifetime of data</a></li>
+<li><a href="#entry-points-and-verification">4. Entry points and verification</a></li>
+</ul></li>
+</ul></nav>
+      <div class="actions">
+        <a href="HF_V1_DESIGN.md">Markdown source</a>
+        <button type="button" onclick="window.print()">Print / PDF</button>
+      </div>
+    </aside>
+    <main><h1 id="hf_v1-software-design">hf_v1 software design</h1>
+<p>This document describes the organization of the Python implementation: what each class stores, which operations it provides, and how the main algorithms use those objects. The structure follows the classes/data structures, algorithms, and persistence sections of the <a href="https://sp21.datastructur.es/materials/proj/proj2/design.html">CS 61B Gitlet design-document guide</a>. The detailed HW2 derivations and numerical examples are in <a href="HF_V1_MATH_NOTES.md">HF_V1_MATH_NOTES.md</a>.</p>
+<p>The program takes a nuclear geometry, a Gaussian basis, and orbital occupations. It computes matrix elements, iterates the Hartree–Fock equations, and returns the resulting energy and orbitals. UHF is the default; the keyword <code>rhf=True</code> selects closed-shell RHF.</p>
+<h2 id="classes-and-data-structures">1. Classes and data structures</h2>
+<h3 id="organization-and-shared-conventions">Organization and shared conventions</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>File</th>
+<th>Responsibility</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><a href="hf_v1/model.py">hf_v1/model.py</a></td>
+<td>Represent and validate the physical inputs.</td>
+</tr>
+<tr class="even">
+<td><a href="hf_v1/integrals.py">hf_v1/integrals.py</a></td>
+<td>Resolve basis centers and compute scalar integrals and arrays.</td>
+</tr>
+<tr class="odd">
+<td><a href="hf_v1/scf.py">hf_v1/scf.py</a></td>
+<td>Represent solver settings/results and implement the SCF algorithm.</td>
+</tr>
+<tr class="even">
+<td><a href="hf_v1/__init__.py">hf_v1/<strong>init</strong>.py</a></td>
+<td>Export the main classes and functions for callers.</td>
+</tr>
+<tr class="odd">
+<td><a href="hf_v1/handlers.py">hf_v1/handlers.py</a></td>
+<td>Support the standalone runners: build species inputs, reuse integrals across guesses, select converged results, convert rotational constants, and share CLI/reporting utilities.</td>
+</tr>
+<tr class="even">
+<td><a href="molecular_hydrogen_hf_v1.py">molecular_hydrogen_hf_v1.py</a></td>
+<td>Expose <code>calculate_hydrogen</code> and run H₂ geometries from the command line.</td>
+</tr>
+<tr class="odd">
+<td><a href="helium_hf_v1.py">helium_hf_v1.py</a></td>
+<td>Expose <code>calculate_helium</code> and the <code>helium_energy</code> objective; run one exponent trial from the command line.</td>
+</tr>
+<tr class="even">
+<td><a href="hf_v1.ipynb">hf_v1.ipynb</a></td>
+<td>Construct physical inputs and call the core integral/SCF functions directly for the H₂ scans and helium exponent optimization.</td>
+</tr>
+</tbody>
+</table>
+<p>All eleven classes below are frozen Python dataclasses. Python generates constructors from their declared fields. A class’s <code>__post_init__()</code> runs immediately after construction to validate or normalize its inputs, where present. Properties are computed on access rather than stored separately. There are no class-level static variables; shared constants belong to modules.</p>
+<p>Freezing prevents rebinding a field. It does not automatically freeze a NumPy array stored in that field: <code>build_integrals</code> explicitly marks its arrays read-only, while arrays in <code>SCFResult</code> remain mutable.</p>
+<p>Shared conventions:</p>
+<ul>
+<li>Positions use bohr, exponents use bohr⁻², and energies use hartree.</li>
+<li><code>Vector3</code> means a tuple of three floats; <code>Powers</code> means three nonnegative integer Cartesian powers. Both are type aliases in <code>model.py</code>.</li>
+<li><code>M</code> below is the number of spatial basis functions. Basis tuple order determines every matrix’s row/column order.</li>
+<li>Spin axis <code>0</code> means up and <code>1</code> means down. An orbital coefficient array has shape <code>(2, M, M)</code>, indexed by spin, basis function, and molecular orbital.</li>
+<li>All numerical arrays are real. Occupations refer to molecular orbitals, not Gaussian primitives or atoms.</li>
+</ul>
+<h3 id="nucleus-one-nuclear-charge-and-position"><code>Nucleus</code> — one nuclear charge and position</h3>
+<p>Defined in <code>model.py</code>. Owned by a <code>Molecule</code> through its <code>nuclei</code> tuple.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Attribute</th>
+<th>Type</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>charge</code></td>
+<td><code>int</code></td>
+<td>Positive nuclear charge in atomic units.</td>
+</tr>
+<tr class="even">
+<td><code>position_bohr</code></td>
+<td><code>Vector3</code></td>
+<td>Nuclear coordinates.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<ul>
+<li><code>__post_init__()</code> validates a positive integer charge and three finite coordinates, converting the coordinates to a tuple of floats.</li>
+<li><code>from_angstrom(charge, position)</code> is a class method returning a new <code>Nucleus</code> after dividing the coordinates by <code>BOHR_TO_ANGSTROM</code>.</li>
+</ul>
+<h3 id="molecule-fixed-nuclear-geometry"><code>Molecule</code> — fixed nuclear geometry</h3>
+<p>Defined in <code>model.py</code>. Contains nuclei, independently of basis functions and electron occupations, so the same geometry can be used for different basis sets or charge states.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Attribute</th>
+<th>Type</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>nuclei</code></td>
+<td><code>tuple[Nucleus, ...]</code></td>
+<td>Ordered collection of nuclei. Its indices identify atom-attached basis centers.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods and properties</strong></p>
+<ul>
+<li><code>__post_init__()</code> converts the input sequence to a tuple and requires a nonempty collection of <code>Nucleus</code> objects with distinct positions.</li>
+<li><code>n_nuclei</code> returns <code>len(nuclei)</code>.</li>
+<li><code>total_nuclear_charge</code> sums the nuclear charges.</li>
+<li><code>nuclear_repulsion</code> sums <code>Z_A * Z_B / distance(A, B)</code> over each unordered pair once. A one-nucleus molecule returns zero.</li>
+</ul>
+<p>Counts and nuclear repulsion are derived properties, avoiding separate stored values that could disagree with the geometry.</p>
+<h3 id="center-how-a-primitive-gets-its-position"><code>Center</code> — how a primitive gets its position</h3>
+<p>Defined in <code>model.py</code>. A basis function can follow a nucleus or stay at a specified point in space.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Attribute</th>
+<th>Type/default</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>atom_index</code></td>
+<td><code>int</code> or <code>None</code>; default <code>None</code></td>
+<td>Index into <code>Molecule.nuclei</code> for an attached center.</td>
+</tr>
+<tr class="even">
+<td><code>position_bohr</code></td>
+<td><code>Vector3</code> or <code>None</code>; default <code>None</code></td>
+<td>Coordinates for an independent center.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods</strong></p>
+<ul>
+<li><code>__post_init__()</code> requires exactly one of the two fields. It validates a nonnegative atom index or three finite coordinates.</li>
+<li><code>on_atom(index)</code> is a class method constructing an attached center.</li>
+<li><code>fixed(position_bohr)</code> is a class method constructing an independent center.</li>
+<li><code>resolve(molecule)</code> returns the actual coordinate tuple. For an attachment, it looks up <code>molecule.nuclei[atom_index]</code> and rejects a missing atom.</li>
+</ul>
+<p>A <code>Center</code> stores an index rather than a <code>Nucleus</code> object. Therefore the same basis specification can be resolved against successive molecular geometries. A fixed center keeps its coordinates when the nuclei move.</p>
+<h3 id="primitivegaussian-a-spatial-basis-specification"><code>PrimitiveGaussian</code> — a spatial basis specification</h3>
+<p>Defined in <code>model.py</code>. Stores enough information to specify one normalized Cartesian Gaussian primitive. It does not store an electron or an occupation.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Attribute</th>
+<th>Type/default</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>exponent</code></td>
+<td><code>float</code></td>
+<td>Positive radial exponent.</td>
+</tr>
+<tr class="even">
+<td><code>center</code></td>
+<td><code>Center</code></td>
+<td>Describes where the primitive is placed.</td>
+</tr>
+<tr class="odd">
+<td><code>powers</code></td>
+<td><code>Powers</code>; default <code>(0, 0, 0)</code></td>
+<td>Cartesian polynomial powers: <code>(1,0,0)</code> denotes <code>p_x</code>, for example.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Method</strong></p>
+<ul>
+<li><code>__post_init__()</code> requires a positive finite exponent, a <code>Center</code>, and three nonnegative integer powers. It normalizes the exponent and powers to their stored types.</li>
+</ul>
+<p>Three exponents for the same center and powers produce three distinct <code>PrimitiveGaussian</code> objects. Their molecular-orbital coefficients vary independently; the implementation has no contraction-coefficient field.</p>
+<h3 id="occupations-electron-numbers-and-orbital-selection"><code>Occupations</code> — electron numbers and orbital selection</h3>
+<p>Defined in <code>model.py</code>. Separates the occupation rule from the basis and the orbital coefficients that SCF will determine.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Attribute</th>
+<th>Type/default</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>n_up</code></td>
+<td><code>int</code></td>
+<td>Number of up-spin electrons.</td>
+</tr>
+<tr class="even">
+<td><code>n_down</code></td>
+<td><code>int</code></td>
+<td>Number of down-spin electrons.</td>
+</tr>
+<tr class="odd">
+<td><code>up_indices</code></td>
+<td><code>tuple[int, ...]</code> or <code>None</code>; default <code>None</code></td>
+<td>Explicit occupied up-spin orbital indices, if supplied.</td>
+</tr>
+<tr class="even">
+<td><code>down_indices</code></td>
+<td><code>tuple[int, ...]</code> or <code>None</code>; default <code>None</code></td>
+<td>Explicit occupied down-spin orbital indices, if supplied.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods and properties</strong></p>
+<ul>
+<li><code>__post_init__()</code> validates nonnegative counts. Each explicit index list must contain the corresponding number of distinct nonnegative indices; it is stored as a sorted tuple.</li>
+<li><code>n_electrons</code> returns <code>n_up + n_down</code>.</li>
+<li><code>m_s</code> returns <code>(n_up - n_down) / 2</code>.</li>
+<li><code>indices(spin, rank)</code> returns the occupied indices for that spin. If the list is <code>None</code>, it selects <code>range(n_spin)</code>. It rejects an invalid spin or an occupation that does not fit in <code>rank</code> orbitals.</li>
+</ul>
+<p><code>rank</code> is the number of available orbitals; the current solver retains the whole independent basis, so it equals <code>M</code>. Indices select positions in the energy-ordered orbital list after each diagonalization. They do not track orbital character when levels cross.</p>
+<h3 id="hfproblem-complete-input-to-one-calculation"><code>HFProblem</code> — complete input to one calculation</h3>
+<p>Defined in <code>model.py</code>. Groups the three physical input components without performing the integral calculation or running SCF.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Attribute</th>
+<th>Type</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>molecule</code></td>
+<td><code>Molecule</code></td>
+<td>Nuclear charges and geometry.</td>
+</tr>
+<tr class="even">
+<td><code>basis</code></td>
+<td><code>tuple[PrimitiveGaussian, ...]</code></td>
+<td>Ordered spatial basis specification.</td>
+</tr>
+<tr class="odd">
+<td><code>occupations</code></td>
+<td><code>Occupations</code></td>
+<td>Electron counts and occupation policy.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods and properties</strong></p>
+<ul>
+<li><code>__post_init__()</code> requires a nonempty basis of primitives, resolves every center to check its validity, and checks that both spin populations fit the basis. It stores the basis as a tuple.</li>
+<li><code>n_basis</code> returns <code>len(basis)</code>.</li>
+<li><code>molecular_charge</code> subtracts the electron count from total nuclear charge.</li>
+</ul>
+<p>This class is an input container. Calling code passes its geometry and basis into <code>build_integrals</code>, then its occupations into <code>run_hf</code>.</p>
+<h3 id="gaussian-a-primitive-resolved-for-one-geometry"><code>Gaussian</code> — a primitive resolved for one geometry</h3>
+<p>Defined in <code>integrals.py</code>. This is the numerical representation used by the scalar integral functions.</p>
+<table>
+<thead>
+<tr class="header">
+<th>Attribute</th>
+<th>Type</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>exponent</code></td>
+<td><code>float</code></td>
+<td>Radial exponent.</td>
+</tr>
+<tr class="even">
+<td><code>powers</code></td>
+<td><code>Powers</code></td>
+<td>Cartesian powers.</td>
+</tr>
+<tr class="odd">
+<td><code>center</code></td>
+<td><code>Vector3</code></td>
+<td>Actual coordinates, already resolved from a <code>Center</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Property</strong></p>
+<ul>
+<li><code>normalization</code> computes the positive Cartesian Gaussian normalization constant from the exponent and powers, using the HW2 formula.</li>
+</ul>
+<p><code>Gaussian</code> has no custom validation method; <code>resolve_basis</code> normally creates it from validated inputs. The kinetic-energy routine also creates temporary instances with raised or lowered powers. Separating it from <code>PrimitiveGaussian</code> lets integral helpers operate on numerical coordinates without knowing about atom indices or the molecule container.</p>
+<h3 id="integrals-fixed-arrays-consumed-by-scf"><code>Integrals</code> — fixed arrays consumed by SCF</h3>
+<p>Defined in <code>integrals.py</code>. Produced by <code>build_integrals</code>; shared by all iterations and by calculations with different guesses or occupations for the same geometry and basis.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Attribute</th>
+<th>Type/shape</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>S</code></td>
+<td><code>ndarray (M,M)</code></td>
+<td>Overlap matrix.</td>
+</tr>
+<tr class="even">
+<td><code>T</code></td>
+<td><code>ndarray (M,M)</code></td>
+<td>Kinetic-energy matrix.</td>
+</tr>
+<tr class="odd">
+<td><code>V_by_nucleus</code></td>
+<td><code>ndarray (n_nuclei,M,M)</code></td>
+<td>Attraction contribution of each nucleus.</td>
+</tr>
+<tr class="even">
+<td><code>V</code></td>
+<td><code>ndarray (M,M)</code></td>
+<td>Sum over <code>V_by_nucleus</code>’s first axis.</td>
+</tr>
+<tr class="odd">
+<td><code>h</code></td>
+<td><code>ndarray (M,M)</code></td>
+<td>Electronic one-body matrix, <code>T + V</code>.</td>
+</tr>
+<tr class="even">
+<td><code>eri</code></td>
+<td><code>ndarray (M,M,M,M)</code></td>
+<td>Chemistry-order electron-repulsion integrals, <code>(mu nu | lam kap)</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>E_NN</code></td>
+<td><code>float</code></td>
+<td>Nuclear-repulsion energy.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods:</strong> no custom methods. This is a result container. Its builder computes and stores <code>V</code> and <code>h</code> and marks all arrays read-only. <code>E_NN</code> is kept separate from <code>h</code> because it is a constant for the whole molecule, added once to the total energy.</p>
+<h3 id="scfsettings-iteration-controls"><code>SCFSettings</code> — iteration controls</h3>
+<p>Defined in <code>scf.py</code>. Passed separately from the physical inputs so numerical settings can change without rebuilding integrals.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Attribute</th>
+<th>Type/default</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>max_iterations</code></td>
+<td><code>int = 200</code></td>
+<td>Maximum orbital-update steps.</td>
+</tr>
+<tr class="even">
+<td><code>energy_tolerance</code></td>
+<td><code>float = 1e-10</code></td>
+<td>Required absolute total-energy change.</td>
+</tr>
+<tr class="odd">
+<td><code>density_tolerance</code></td>
+<td><code>float = 1e-8</code></td>
+<td>Required largest absolute density-entry change.</td>
+</tr>
+<tr class="even">
+<td><code>residual_tolerance</code></td>
+<td><code>float = 1e-8</code></td>
+<td>Required largest absolute SCF residual entry.</td>
+</tr>
+<tr class="odd">
+<td><code>damping</code></td>
+<td><code>float = 0.0</code></td>
+<td>Fraction of the previous input density retained for the next Fock build.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Method</strong></p>
+<ul>
+<li><code>__post_init__()</code> requires a positive integer iteration limit, positive finite tolerances, and <code>0 &lt;= damping &lt; 1</code>.</li>
+</ul>
+<h3 id="scfiteration-one-convergence-history-entry"><code>SCFIteration</code> — one convergence-history entry</h3>
+<p>Defined in <code>scf.py</code>. Created after each orbital update.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Attribute</th>
+<th>Type</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>iteration</code></td>
+<td><code>int</code></td>
+<td>Step number, starting at one.</td>
+</tr>
+<tr class="even">
+<td><code>energy</code></td>
+<td><code>float</code></td>
+<td>Total energy of this step’s orbital density.</td>
+</tr>
+<tr class="odd">
+<td><code>energy_change</code></td>
+<td><code>float</code></td>
+<td>Absolute energy change from the previous step or initial state.</td>
+</tr>
+<tr class="even">
+<td><code>density_change</code></td>
+<td><code>float</code></td>
+<td>Largest absolute change across both spin-density arrays.</td>
+</tr>
+<tr class="odd">
+<td><code>residual</code></td>
+<td><code>float</code></td>
+<td>Largest absolute entry across both SCF residual matrices.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods:</strong> no custom methods. The solver appends these records to a local list and converts that list to a tuple in the final result.</p>
+<h3 id="scfresult-output-of-an-scf-attempt"><code>SCFResult</code> — output of an SCF attempt</h3>
+<p>Defined in <code>scf.py</code>. Returned on convergence or when the iteration limit is reached. It contains the last orbital state, rather than only its energy.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Attribute</th>
+<th>Type/shape</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>converged</code></td>
+<td><code>bool</code></td>
+<td>Whether all three convergence criteria passed.</td>
+</tr>
+<tr class="even">
+<td><code>message</code></td>
+<td><code>str</code></td>
+<td>Convergence or iteration-limit description.</td>
+</tr>
+<tr class="odd">
+<td><code>energy</code></td>
+<td><code>float</code></td>
+<td>Electronic energy plus nuclear repulsion.</td>
+</tr>
+<tr class="even">
+<td><code>electronic_energy</code></td>
+<td><code>float</code></td>
+<td><code>energy - E_NN</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>coefficients</code></td>
+<td><code>ndarray (2,M,M)</code></td>
+<td>Spatial molecular-orbital coefficients for each spin.</td>
+</tr>
+<tr class="even">
+<td><code>densities</code></td>
+<td><code>ndarray (2,M,M)</code></td>
+<td>Densities built from those coefficients and occupations.</td>
+</tr>
+<tr class="odd">
+<td><code>fock</code></td>
+<td><code>ndarray (2,M,M)</code></td>
+<td>Fock matrices rebuilt from the returned densities.</td>
+</tr>
+<tr class="even">
+<td><code>orbital_energies</code></td>
+<td><code>ndarray (2,M)</code></td>
+<td>Diagonal entries of <code>C.T @ F @ C</code> in each spin sector.</td>
+</tr>
+<tr class="odd">
+<td><code>occupations</code></td>
+<td><code>ndarray (2,M)</code></td>
+<td>Zero/one orbital occupations, not an <code>Occupations</code> object.</td>
+</tr>
+<tr class="even">
+<td><code>spin_squared</code></td>
+<td><code>float</code></td>
+<td>Expectation value of total spin squared for the determinant.</td>
+</tr>
+<tr class="odd">
+<td><code>history</code></td>
+<td><code>tuple[SCFIteration, ...]</code></td>
+<td>Diagnostics for every completed update.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Methods:</strong> no custom methods. <code>build_scf_result</code>, called by <code>run_hf</code>, constructs this object. Its energy, Fock matrices, densities, and coefficients describe the same final state. If convergence failed, <code>orbital_energies</code> are expectation values and need not be eigenvalues of the final Fock matrices.</p>
+<h3 id="module-constants-and-local-data-structures">Module constants and local data structures</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Name/location</th>
+<th>Purpose</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>BOHR_TO_ANGSTROM</code> in <code>model.py</code></td>
+<td>Coordinate conversion constant, <code>0.529177210903</code>.</td>
+</tr>
+<tr class="even">
+<td><code>DEFAULT_EXPONENTS</code> in <code>handlers.py</code></td>
+<td>Tuple <code>(0.30, 1.20, 4.80)</code> used as helium’s initial exponent guess and the generic basis builder’s default.</td>
+</tr>
+<tr class="odd">
+<td><code>DEFAULT_H2_EXPONENTS</code> in <code>handlers.py</code></td>
+<td>Shell mapping: <code>s: (0.30, 1.20, 4.80)</code>, <code>p: (0.40, 1.60, 6.40)</code>, <code>d: (0.50, 2.00, 8.00)</code> for the optional <code>spd</code> extension. The assignment uses only <code>s</code> and <code>p</code>. All components of a shell share its triple.</td>
+</tr>
+<tr class="even">
+<td><code>SHELL_POWERS</code> in <code>handlers.py</code></td>
+<td>Dictionary mapping <code>s</code>, <code>p</code>, and <code>d</code> to tuples of Cartesian powers; respectively 1, 3, and 6 functions.</td>
+</tr>
+<tr class="odd">
+<td>Gaussian product coefficients in <code>integrals.py</code></td>
+<td>Tuple of three one-dimensional NumPy arrays, one polynomial expansion per axis.</td>
+</tr>
+<tr class="even">
+<td><code>C</code>, <code>P</code>, <code>F</code>, <code>P_input</code> in <code>run_hf</code></td>
+<td>Local arrays for orbital coefficients, orbital densities, matching Fock matrices, and the possibly damped density used for the next update.</td>
+</tr>
+</tbody>
+</table>
+<p>The solver has no global mutable SCF state, integral cache, or saved geometry. The notebook’s H₂ section keeps completed scalar results in its own <code>energy_records</code> dictionary.</p>
+<h2 id="major-algorithms-and-function-interfaces">2. Major algorithms and function interfaces</h2>
+<p>Numerical operations are standalone module functions. They consume the data classes above; there is no separate solver class with hidden iteration state.</p>
+<pre class="mermaid"><code>flowchart TD
+    EX[&quot;Notebook hydrogen_inputs: construct HFProblem&quot;] --&gt; HP[&quot;HFProblem: Molecule + basis + Occupations&quot;]
+    HP --&gt; BI[&quot;build_integrals: geometry and basis&quot;]
+    BI --&gt; IN[&quot;Integrals: S, T, V, h, eri, E_NN&quot;]
+    IN --&gt; GU[&quot;make_initial_guess: initial coefficients&quot;]
+    IN --&gt; SC[&quot;run_hf: iterate orbital state&quot;]
+    HP --&gt; OC[&quot;Occupations&quot;]
+    OC --&gt; GU
+    OC --&gt; SC
+    GU --&gt; SC
+    ST[&quot;SCFSettings&quot;] --&gt; SC
+    SC --&gt; OUT[&quot;SCFResult and SCFIteration history&quot;]</code></pre>
+<h3 id="constructing-molecular-and-atomic-inputs">Constructing molecular and atomic inputs</h3>
+<p><code>hydrogen_molecule(R, basis_name="sp", exponents=None)</code> in <code>handlers.py</code> returns an <code>HFProblem</code>:</p>
+<ol type="1">
+<li>Require a positive finite separation and create unit-charge nuclei at <code>(0,0,-R/2)</code> and <code>(0,0,+R/2)</code>.</li>
+<li>Resolve <code>exponents=None</code> to <code>DEFAULT_H2_EXPONENTS</code>. Call <code>atomic_basis</code>, which accepts either a shell-to-exponents mapping or a shared sequence. It validates positive, finite, distinct exponents within every requested shell, then loops over atom, shell, Cartesian powers, and that shell’s exponents, attaching a <code>PrimitiveGaussian</code> for each combination.</li>
+<li>Set <code>Occupations(n_up=1, n_down=1)</code> and construct <code>HFProblem</code>.</li>
+</ol>
+<p>The H₂ defaults give <strong>24 spatial functions</strong> using only <code>s</code> and <code>p</code> shells. They have separate triples, shared by all components within each shell on both atoms. Selecting <code>s</code> gives 6 functions; the optional <code>spd</code> extension gives 60. All primitives have independent orbital coefficients. The CLI <code>--exponents</code> option overrides these defaults with one radial set shared by all requested shells.</p>
+<p><code>helium_atom(basis_name="s", exponents=DEFAULT_EXPONENTS)</code> instead creates a single charge-2 nucleus at the origin, with one up and one down electron. The helium application uses exactly <strong>three s primitives</strong>. Its exponents are trial values to optimize, while the H₂ assignment fixes the exponents.</p>
+<h3 id="standalone-species-handlers-and-result-selection">Standalone species handlers and result selection</h3>
+<p>These interfaces support the command-line runners and other Python callers. The notebook uses the core functions directly instead of importing handlers.</p>
+<p><code>run_problem(problem, rotations=(0.0,), settings=None, progress=None, *, rhf=False)</code> builds the integrals once, then calls <code>make_initial_guess</code> and <code>run_hf</code> for each rotation. It returns <code>(integrals, results)</code>, retaining every attempt’s convergence status. <code>lowest_converged(results)</code> selects the lowest finite converged energy, or raises <code>RuntimeError</code> if there is none. This compares the supplied guesses; it does not prove a global minimum.</p>
+<p><code>calculate_hydrogen(R, settings=None, rotations=(0.0, 0.3), basis_name="sp", exponents=None, progress=None, *, rhf=False)</code> constructs H₂ and delegates to <code>run_problem</code>. In UHF, the two rotations seed symmetric and spin-asymmetric guesses. In RHF, each rotation is applied equally to both spins. <code>calculate_helium(exponents, settings=None, progress=None, *, rhf=False)</code> enforces exactly three exponents, constructs an s-only helium input, and runs the symmetric initial guess. <code>helium_energy(exponents, settings=None, progress=None, *, rhf=False)</code> returns its converged energy for use as an optimization objective. Invalid inputs raise <code>ValueError</code> and failure to converge raises <code>RuntimeError</code>.</p>
+<p>Each runner’s <code>main(argv=None)</code> parses its species inputs and solver settings, then reports energies, electron counts, spin diagnostics, and convergence. Exit status is 0 when all attempts converge, 1 on SCF nonconvergence, and 2 for invalid command-line inputs. The H₂ runner accepts one or more distances; the helium runner evaluates one exponent triple.</p>
+<p>The combined notebook has one shared setup cell. Its H₂ and helium sections use <code>H2_SETTINGS</code> and <code>HE_SETTINGS</code>, respectively, so running one section does not change the other’s SCF settings. Either section can run after shared setup.</p>
+<h3 id="progress-reporting">Progress reporting</h3>
+<p><code>build_integrals</code>, <code>run_hf</code>, <code>run_problem</code>, and the species calculation functions accept an optional <code>progress(message)</code> callback. They are silent when it is <code>None</code>. The notebook defines its own <code>print_progress</code> callback; the terminal runners use the equivalent function in <code>handlers.py</code>. Both print with immediate flushing. Callers can instead collect messages in a list or supply another text sink. No reporting state is added to the physical inputs, integral arrays, SCF settings, or numerical results.</p>
+<p>Integral assembly announces the number of unique ERIs and the full array size. It reports one-electron progress in unique basis pairs, then checks elapsed monotonic time after each unique ERI. At most about once every five seconds, and at completion, it reports the number and fraction of unique ERIs evaluated and elapsed seconds. The percentage measures completed evaluations, not a prediction of remaining time. Each initial guess is labeled. SCF reports startup tolerances, initial energy, every iteration’s energy, energy/density changes and residual, and the final convergence or iteration-limit status.</p>
+<p>The notebook enables <code>PROGRESS = print_progress</code>. Helium optimization shows an outer-trial summary every ten evaluations and on failure; its inner calls use <code>HE_INNER_PROGRESS = None</code> by default to keep the output manageable. Setting that to <code>PROGRESS</code> enables all inner updates. CLI runners show progress unless <code>--quiet</code> is passed; their final result summaries remain.</p>
+<h3 id="h₂-geometry-scan-and-rotational-constant">H₂ geometry scan and rotational constant</h3>
+<p>The notebook defines the shell powers and exponent triples explicitly. <code>hydrogen_inputs(R, occupations)</code> places two unit-charge nuclei at <code>(0,0,-R/2)</code> and <code>(0,0,R/2)</code>, loops over atoms, shells, Cartesian powers, and exponents to create <code>PrimitiveGaussian</code> objects, and returns an <code>HFProblem</code>. It uses the same ordering as the standalone runner.</p>
+<p><code>evaluate(R)</code> creates <code>Occupations(1, 1)</code>, calls <code>build_integrals</code> once, then loops over rotations, calling <code>make_initial_guess</code> and <code>run_hf</code> for each. It selects the lowest finite converged result, or raises an error if none converged. Its scalar cache is keyed by separation, basis, exponent triples, rotations, <code>SCFSettings</code>, and the RHF/UHF choice. It does not accumulate an ERI array per geometry. A cache miss rebuilds the integrals; SCF iterations and initial guesses at that geometry reuse them.</p>
+<p>The notebook samples a coarse grid and plots total energy, including <code>1/R</code>. It records failed geometries explicitly. If the lowest sampled energy is an interior point, neighboring distances bound a SciPy <code>minimize_scalar</code> search. The final separation and electronic and total energies are reported. Students refine the search and SCF tolerances to check stability.</p>
+<p>For the triplet comparison, <code>evaluate_triplet(R)</code> passes <code>Occupations(2, 0)</code> to <code>hydrogen_inputs</code>, builds integrals, and explicitly loops over initial guesses using <code>run_hf(..., rhf=False)</code> with the same basis and SCF settings. A separate scalar cache prevents mixing its results with the earlier spin sector. The notebook repeats the ten-point grid and plots both total-energy curves, recording failed triplet calculations.</p>
+<p>The rotational-constant cell computes <code>mu = 1837.15/2</code>, <code>I = mu*R_e**2</code>, and <code>B_e = 219474.63/(2*I)</code> in inverse centimeters explicitly. This rigid-rotor value approximates the ground-vibrational-state constant without vibrational averaging.</p>
+<h3 id="helium-exponent-optimization">Helium exponent optimization</h3>
+<p>The notebook constructs <code>he_molecule</code> with one charge-2 nucleus at the origin and <code>he_occupations = Occupations(1, 1)</code>. Its local <code>evaluate_helium(exponents, settings, progress=None, *, rhf=False)</code> requires three distinct exponents, constructs the centered s primitives, and calls <code>build_integrals</code>, <code>make_initial_guess</code>, and <code>run_hf</code> directly. It returns <code>(integrals, result)</code> only for a finite converged result. Primitive validation rejects nonpositive or nonfinite exponents. This function is reused for the initial calculation, optimization trials, and final verification.</p>
+<p>The notebook’s helium section minimizes over three real log-exponents <code>theta</code>, using <code>alpha = exp(theta)</code> to enforce positivity. Each objective evaluation creates a fresh basis and integrals and converges the inner UHF problem. Invalid or nearly dependent bases and unconverged SCF attempts receive an infinite objective value and a failure record. Valid energies come only from converged inner calculations.</p>
+<p>SciPy’s Nelder–Mead method runs from three starting triples. The notebook records each trial’s exponents, energy, and status, compares converged outer results, and reruns the best sorted exponents with tighter SCF tolerances. It reports the overlap eigenvalue/condition number and plots the running best energy for each start. The exponent optimization and orbital optimization are separate levels; a successful outer search alone does not establish inner convergence or a global optimum.</p>
+<h3 id="resolving-centers-and-assembling-the-integral-arrays">Resolving centers and assembling the integral arrays</h3>
+<p><code>build_integrals(molecule, basis, progress=None) -&gt; Integrals</code> in <code>integrals.py</code>:</p>
+<ol type="1">
+<li>Call <code>resolve_basis(molecule, basis)</code> to obtain a tuple of <code>Gaussian</code> objects with actual coordinates. Atom references are checked here.</li>
+<li>Allocate <code>S</code>, <code>T</code>, <code>V_by_nucleus</code>, and the full four-index <code>eri</code> array.</li>
+<li>For each unordered basis pair <code>(mu, nu)</code> with <code>mu &gt;= nu</code>, compute overlap, kinetic energy, and attraction to <strong>each</strong> nucleus. Copy each value to the transposed entry, including within every <code>V_by_nucleus</code> matrix. This uses <code>M(M+1)/2</code> pairs instead of <code>M^2</code>; no parity-based skipping is applied.</li>
+<li>Enumerate unordered basis pairs <code>(mu, nu)</code> with <code>mu &gt;= nu</code>, then unordered pairs of those pairs. Evaluate each resulting quartet once. Fill all eight permutations obtained by swapping within either pair and exchanging the pairs. Repeated indices may write the same array entry more than once.</li>
+<li>Sum the nuclear attraction arrays, form <code>h = T + V</code>, and obtain <code>E_NN</code> from <code>molecule.nuclear_repulsion</code>.</li>
+<li>Mark the arrays read-only and return their <code>Integrals</code> container.</li>
+</ol>
+<p>For real orbitals, <code>(mu nu|lam kap)</code> is unchanged by exchanging either pair’s members or exchanging the two pairs. With <code>Q = M(M+1)/2</code> unordered pairs, only <code>Q(Q+1)/2</code> scalar ERIs are evaluated. For the assigned <code>M=24</code> basis, this is 45,150 rather than 331,776 evaluations. The full array is retained, so the Fock sums need no multiplicity factors or indexing changes. No numerical screening or new approximation is introduced. The order of the basis tuple is preserved. Occupations are not inputs: the integrals depend only on nuclei and basis.</p>
+<h3 id="scalar-integral-algorithms">Scalar integral algorithms</h3>
+<p>These functions in <code>integrals.py</code> implement HW2’s finite sums. Their inputs are resolved <code>Gaussian</code> objects unless otherwise noted.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Function</th>
+<th>Algorithm and output</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>gaussian_product(a, b)</code></td>
+<td>Complete the square and expand the Cartesian polynomials. Return combined exponent <code>p</code>, product center <code>P</code>, exponential prefactor, and three coefficient arrays.</td>
+</tr>
+<tr class="even">
+<td><code>product_coefficients(a, b, P_minus_A, P_minus_B)</code></td>
+<td>Use the one-axis binomial expansion to produce <code>c[n]</code> for powers <code>0</code> through <code>a+b</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>gaussian_moment(n, p)</code></td>
+<td>Return zero for odd <code>n</code>; use the gamma-function moment for even <code>n</code>.</td>
+</tr>
+<tr class="even">
+<td><code>overlap_raw(a, b)</code></td>
+<td>Sum polynomial coefficients times Gaussian moments along each axis, multiply the three results and the product prefactor. Return an unnormalized overlap.</td>
+</tr>
+<tr class="odd">
+<td><code>overlap(a, b)</code></td>
+<td>Multiply <code>overlap_raw</code> by the two original normalization constants.</td>
+</tr>
+<tr class="even">
+<td><code>kinetic(a, b)</code></td>
+<td>Apply the HW2 Laplacian expansion to the second Gaussian, producing overlaps with unchanged, raised, and lowered powers. Multiply the entire sum by the original normalization constants.</td>
+</tr>
+<tr class="odd">
+<td><code>boys(n, T)</code></td>
+<td>Return <code>1/(2*n+1)</code> at zero argument. Otherwise use HW2’s upward or downward recurrence, choosing the direction by argument and requested order. Reject invalid order or argument.</td>
+</tr>
+<tr class="even">
+<td><code>auxiliary_j(n, p, P, C)</code></td>
+<td>Evaluate the nuclear-attraction auxiliary as finite sums of Boys functions with explicit displacement and exponent factors.</td>
+</tr>
+<tr class="odd">
+<td><code>nuclear_attraction(a, b, charge, C)</code></td>
+<td>Combine the Gaussian product expansion with <code>auxiliary_j</code>, normalization, and the factor <code>-charge</code>. Return one nucleus’s contribution.</td>
+</tr>
+<tr class="even">
+<td><code>relative_coefficient(n, ell, k, p, q)</code></td>
+<td>Compute the one-axis binomial coefficient in HW2’s relative/center-coordinate transformation.</td>
+</tr>
+<tr class="odd">
+<td><code>auxiliary_k(n, ell, p, P, q, Q)</code></td>
+<td>Integrate the center-coordinate Gaussian moments, then reuse <code>auxiliary_j</code> for the relative coordinate.</td>
+</tr>
+<tr class="even">
+<td><code>electron_repulsion(a, b, c, d)</code></td>
+<td>Expand the two Gaussian pairs, sum their coefficients times <code>auxiliary_k</code>, and multiply by prefactors and normalizations. Return <code>(ab | cd)</code>.</td>
+</tr>
+</tbody>
+</table>
+<p><code>multi_indices(upper)</code> generates componentwise bounded Cartesian index tuples. <code>odd_double_factorial(n)</code> supplies the normalization and moment factors, including <code>(-1)!! = 1</code>. Terms with exactly zero coefficients are skipped. Kinetic lowering terms are omitted when their coefficients vanish, so negative powers are never constructed. Shifted overlaps use the original normalization factors, not the normalization of the temporary raised/lowered Gaussian.</p>
+<h3 id="evaluating-boys-functions-by-recurrence">Evaluating Boys functions by recurrence</h3>
+<p><code>boys(n, T)</code> uses the relation from HW2 Problem 4:</p>
+<ul>
+<li>At <code>T == 0</code>, return the exact limit <code>1/(2*n+1)</code>.</li>
+<li>When <code>T &gt;= n+1</code>, initialize <code>F_0</code> from the error function, then advance upward using <code>F_(k+1) = ((2*k+1)*F_k - exp(-T))/(2*T)</code> until reaching <code>n</code>.</li>
+<li>Otherwise, use <code>G_k = exp(T)*F_k</code> and the downward relation <code>G_k = (2*T*G_(k+1) + 1)/(2*k+1)</code>. This avoids cancellation from subtracting nearly equal numbers at small <code>T</code>.</li>
+</ul>
+<p>For the downward branch, start at order <code>m = n+16</code> with <code>G_m = 0</code>. Propagate both the recurrence and an upper bound on the omitted tail down to <code>n</code>. The starting bound is <code>1/(2*m+1-2*T)</code>; each step multiplies it by <code>2*T/(2*k+1)</code>. If that bound exceeds <code>1e-16</code> times the computed <code>G_n</code>, increase <code>m</code> by 16 and repeat. Finally multiply by <code>exp(-T)</code>. The bound controls truncation error; ordinary floating-point roundoff still applies.</p>
+<p>The scalar interface is unchanged and the solver performs no Boys quadrature. Tests compare results to an independent special-function expression, including tiny arguments, large arguments, higher orders, and both sides of the switch.</p>
+<h3 id="solving-an-orbital-eigenproblem">Solving an orbital eigenproblem</h3>
+<p>Two functions in <code>scf.py</code> handle the nonorthogonal spatial basis:</p>
+<ul>
+<li><code>orthogonalizer(S)</code> diagonalizes <code>S = U s U.T</code>, then returns <code>X = U s^(-1/2) U.T</code>. Reject the basis if its smallest overlap eigenvalue is at most <code>1e-10</code> times its largest, or the largest is nonpositive.</li>
+<li><code>solve_orbitals(F, X)</code> diagonalizes <code>X.T @ F @ X</code>. Return the ascending orbital energies and the coefficients transformed back by <code>X</code>.</li>
+</ul>
+<p>The resulting coefficients satisfy <code>C.T @ S @ C = I</code> to numerical precision. The code keeps the full independent basis; it does not discard small-overlap modes to repair a dependent basis.</p>
+<p><code>make_initial_guess(integrals, occupations, rotation=0.0, *, rhf=False)</code> first solves the one-body problem using <code>h</code> and copies those orbitals into both spin sectors. For a nonzero rotation, it mixes the last occupied and first unoccupied orbital by opposite angles in the two spin sectors. Empty or fully occupied sectors have no such pair and are left unchanged. The rotation preserves orthonormality and electron counts. With <code>rhf=True</code>, it requires paired occupations and rotates both spin sectors by the same angle.</p>
+<h3 id="constructing-densities-fock-matrices-and-energy">Constructing densities, Fock matrices, and energy</h3>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Function in <code>scf.py</code></th>
+<th>Inputs → output and role</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>occupation_numbers(occupations, M)</code></td>
+<td>An <code>Occupations</code> object → a <code>(2,M)</code> zero/one array using <code>indices</code> for each spin.</td>
+</tr>
+<tr class="even">
+<td><code>density_matrices(C, occupations)</code></td>
+<td>Coefficients and occupation rule → <code>(2,M,M)</code> densities, each <code>(C * n) @ C.T</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>fock_matrices(integrals, P, *, rhf=False)</code></td>
+<td>Fixed integrals and two densities → <code>(2,M,M)</code> Fock matrices using the explicit Coulomb and exchange sums.</td>
+</tr>
+<tr class="even">
+<td><code>total_energy(integrals, P, F)</code></td>
+<td>A density and its matching Fock matrices → <code>E_NN + 0.5 * sum(P * (h + F))</code>.</td>
+</tr>
+<tr class="odd">
+<td><code>residuals(S, P, F)</code></td>
+<td>Return <code>F @ P @ S - S @ P @ F</code> separately for each spin.</td>
+</tr>
+<tr class="even">
+<td><code>spin_squared(C, S, occupations)</code></td>
+<td>Compare occupied up/down spatial orbitals through their overlaps and return the determinant’s spin-squared expectation.</td>
+</tr>
+</tbody>
+</table>
+<p>For every <code>mu,nu</code> entry, <code>fock_matrices</code> starts from <code>h[mu,nu]</code> and adds <code>(P_up + P_down)[lam,kap] * eri[mu,nu,lam,kap]</code> summed over <code>lam,kap</code>. It subtracts <code>P_spin[lam,kap] * eri[mu,lam,nu,kap]</code> for that spin. This is where the spin distinction enters: Coulomb uses both populations, exchange uses the same spin only.</p>
+<p>The electron count is <code>trace(P_spin @ S)</code>. Nuclear repulsion is added once by <code>total_energy</code>, and is not inserted into the one-electron Fock matrix.</p>
+<h3 id="closed-shell-rhf-mode">Closed-shell RHF mode</h3>
+<p><code>rhf=False</code> is the default on the solver and runners. Pass <code>rhf=True</code> to <code>run_hf</code>, <code>run_problem</code>, <code>calculate_hydrogen</code>, <code>calculate_helium</code>, or <code>helium_energy</code>; the command-line runners accept <code>--rhf</code>. The notebook exposes <code>RHF = False</code> in shared setup, includes the mode in the hydrogen energy cache key, and always uses UHF for the triplet scan.</p>
+<p><code>validate_rhf_occupations(occupations, M)</code> requires identical sets of occupied orbital indices in the two spin sectors. <code>run_problem</code> checks this before building integrals. Supplied initial coefficients must be identical between spins within absolute tolerance <code>1e-12</code>; after validation, the solver copies one spin block to the other. Spin-asymmetric guesses raise <code>ValueError</code>.</p>
+<p>Both spin densities remain identical throughout the iteration, including damping. <code>fock_matrices(..., rhf=True)</code> checks this equality and builds only one Fock matrix, using <code>P_total = 2*P_up</code> and exchange density <code>P_total/2</code>. It copies that matrix to both spin slots, and <code>run_hf</code> performs one orbital diagonalization per iteration. The result retains the usual two-spin shapes, so energy, electron-count, and plotting code can be reused. Closed-shell RHF has zero spin-squared expectation up to roundoff. Open-shell occupations, including triplet H₂, require the default UHF mode; ROHF is not implemented.</p>
+<h3 id="scf-iteration-and-convergence">SCF iteration and convergence</h3>
+<p><code>run_hf(integrals, occupations, settings=None, initial_coefficients=None, progress=None, *, rhf=False)</code> returns an <code>SCFResult</code>.</p>
+<p><strong>Initialization:</strong> choose default settings when omitted, compute <code>X</code> with <code>orthogonalizer</code>, and call <code>initialize_coefficients</code> to validate occupations and create a core-Hamiltonian guess or copy the supplied coefficients. A supplied guess must be finite, have shape <code>(2,M,M)</code>, and satisfy <code>C.T @ S @ C = I</code> within absolute tolerance <code>1e-9</code> for each spin. Compute the initial orbital densities, matching Fock matrices, and energy. Initialize <code>P_input</code> to those densities and <code>history</code> to an empty list.</p>
+<p><code>run_hf</code> orchestrates the steps below. Each mathematical step is a separate function in <code>scf.py</code>, so it can be read and completed independently.</p>
+<table>
+<colgroup>
+<col style="width: 33%" />
+<col style="width: 33%" />
+<col style="width: 33%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Step</th>
+<th>Function</th>
+<th>Result</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td>Prepare the nonorthogonal basis</td>
+<td><code>orthogonalizer(S)</code></td>
+<td>Transformation <code>X</code>.</td>
+</tr>
+<tr class="even">
+<td>Prepare initial orbitals</td>
+<td><code>initialize_coefficients(integrals, occupations, initial_coefficients=None, *, rhf=False)</code></td>
+<td>A new, validated coefficient array; calls <code>make_initial_guess</code> when no guess is supplied.</td>
+</tr>
+<tr class="odd">
+<td>Build the densities</td>
+<td><code>density_matrices(C, occupations)</code></td>
+<td>Orbital densities for the two spin sectors.</td>
+</tr>
+<tr class="even">
+<td>Build the Fock matrices</td>
+<td><code>fock_matrices(integrals, P, *, rhf=False)</code></td>
+<td>Coulomb and exchange contributions added to <code>h</code>.</td>
+</tr>
+<tr class="odd">
+<td>Update the orbitals</td>
+<td><code>update_orbitals(F, X, *, rhf=False)</code></td>
+<td>New coefficients from <code>solve_orbitals</code>; one diagonalization for RHF, two for UHF.</td>
+</tr>
+<tr class="even">
+<td>Evaluate total energy</td>
+<td><code>total_energy(integrals, P, F)</code></td>
+<td>Energy including nuclear repulsion once.</td>
+</tr>
+<tr class="odd">
+<td>Measure changes</td>
+<td><code>iteration_diagnostics(iteration, S, P, F, energy, previous_density, previous_energy)</code></td>
+<td>An <code>SCFIteration</code> containing energy change, density change, and residual.</td>
+</tr>
+<tr class="even">
+<td>Decide convergence</td>
+<td><code>has_converged(step, settings)</code></td>
+<td>True only when all three tolerances pass.</td>
+</tr>
+<tr class="odd">
+<td>Mix the next input</td>
+<td><code>mix_densities(P, P_input, damping)</code></td>
+<td><code>(1-damping)*P + damping*P_input</code>, without modifying either input.</td>
+</tr>
+<tr class="even">
+<td>Evaluate orbital energies</td>
+<td><code>orbital_energy_expectations(C, F)</code></td>
+<td>Fock expectations, equal to eigenvalues at convergence.</td>
+</tr>
+<tr class="odd">
+<td>Assemble the result</td>
+<td><code>build_scf_result(integrals, occupations, C, P, F, energy, history, converged)</code></td>
+<td><code>SCFResult</code> with energies, arrays, occupations, spin, and history.</td>
+</tr>
+</tbody>
+</table>
+<p><strong>Each update:</strong></p>
+<ol type="1">
+<li>Call <code>fock_matrices</code> on <code>P_input</code>, then <code>update_orbitals</code>.</li>
+<li>Call <code>density_matrices</code> on the new coefficients, rebuild their Fock matrices, and call <code>total_energy</code> using that same orbital density.</li>
+<li>Call <code>iteration_diagnostics</code> against the previous orbital density and energy; append the returned record to the history.</li>
+<li>Accept the new orbital state. Stop if <code>has_converged</code> returns true.</li>
+<li>Otherwise call <code>mix_densities</code> to prepare the next iteration’s input.</li>
+</ol>
+<p>The distinction between <code>P</code> and <code>P_input</code> is intentional. <code>P</code> comes from occupied orbitals and is the state being reported. <code>P_input</code> may be a mixture used only to generate the next update. Mixing never changes which density is used with the reported energy.</p>
+<p><strong>Return:</strong> <code>build_scf_result</code> packages the final orbital state, occupation array, orbital-energy expectations, spin diagnostic, and history. Reaching the limit returns <code>converged=False</code> and an explanatory message. Invalid inputs raise <code>ValueError</code>; failure to converge is an ordinary result the caller must check.</p>
+<h3 id="cost-and-implementation-scope">Cost and implementation scope</h3>
+<p>At fixed angular degree, storing and assembling the full ERI array scales as <code>O(M^4)</code>; attraction also requires <code>O(n_nuclei * M^2)</code> work and storage for its per-nucleus contributions. Each SCF update uses <code>O(M^4)</code> Fock sums and <code>O(M^3)</code> dense diagonalizations. Scalar integral cost also increases with angular degree. Permutation reuse reduces scalar ERI evaluations by nearly a factor of eight at large <code>M</code>; it does not change the asymptotic scaling, full-array memory, or Fock-build cost. History uses one small record per update.</p>
+<p>The implementation favors direct correspondence to HW2. NumPy handles dense arrays and eigensystems; Python’s <code>math</code> module supplies the error function that seeds the Boys recurrence. The surrounding sums remain explicit Python loops. SciPy supplies the notebook’s outer geometry/exponent optimizers and independent reference values in the tests; it is not needed by the core SCF or integral routines.</p>
+<h2 id="persistence-and-lifetime-of-data">3. Persistence and lifetime of data</h2>
+<p>This program currently performs a complete calculation in one process. Its computational state is kept in memory; it has no checkpoint or restart format.</p>
+<table>
+<colgroup>
+<col style="width: 50%" />
+<col style="width: 50%" />
+</colgroup>
+<thead>
+<tr class="header">
+<th>Data</th>
+<th>Lifetime and reuse</th>
+</tr>
+</thead>
+<tbody>
+<tr class="odd">
+<td><code>HFProblem</code> and <code>SCFSettings</code></td>
+<td>Supplied by the caller; can be reused to start calculations. Geometry records are immutable, so a new geometry uses a new <code>Molecule</code>.</td>
+</tr>
+<tr class="even">
+<td>Resolved <code>Gaussian</code> tuple</td>
+<td>Local to integral assembly. Resolve again after changing the geometry.</td>
+</tr>
+<tr class="odd">
+<td><code>Integrals</code></td>
+<td>Kept by the caller and reused across SCF steps or different guesses/occupations for unchanged nuclei and basis.</td>
+</tr>
+<tr class="even">
+<td>Intermediate <code>C</code>, <code>P</code>, <code>F</code>, <code>P_input</code></td>
+<td>Local to one SCF call; replaced during iteration.</td>
+</tr>
+<tr class="odd">
+<td><code>SCFResult</code></td>
+<td>Kept by the caller after the run. Its coefficients can be supplied as a later guess if they satisfy the new call’s shape and overlap requirements.</td>
+</tr>
+<tr class="even">
+<td>Notebook energy records and optimization histories</td>
+<td>Kept in the running kernel; H₂ caches scalars rather than ERI arrays. Saving a notebook preserves displayed outputs, not live Python objects.</td>
+</tr>
+<tr class="odd">
+<td>Printed runner output</td>
+<td>Sent to the terminal. No result file is automatically written.</td>
+</tr>
+</tbody>
+</table>
+<p>Changing charges, nuclear positions, basis centers, powers, exponents, or basis order requires new integral data. A geometry scan therefore constructs a new molecule, resolves centers, rebuilds the integrals, and runs SCF for each separation. Changing only spin populations, occupation selection, or the initial guess can reuse the existing <code>Integrals</code> object.</p>
+<p>The Markdown and generated HTML are documentation artifacts, independent of the solver state. Rebuild the browser document with <code>bash scripts/build_hf_v1_design_html.sh</code> from the repository root after edits.</p>
+<h2 id="entry-points-and-verification">4. Entry points and verification</h2>
+<p>From <code>Problem Set 3</code>, in the existing NumPy/SciPy environment:</p>
+<div class="sourceCode" id="cb2"><pre class="sourceCode bash"><code class="sourceCode bash"><span id="cb2-1"><a href="#cb2-1" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> molecular_hydrogen_hf_v1.py</span>
+<span id="cb2-2"><a href="#cb2-2" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> helium_hf_v1.py <span class="at">--exponents</span> 0.30 1.20 4.80</span>
+<span id="cb2-3"><a href="#cb2-3" aria-hidden="true" tabindex="-1"></a><span class="ex">jupyter</span> lab hf_v1.ipynb</span>
+<span id="cb2-4"><a href="#cb2-4" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> molecular_hydrogen_hf_v1.py <span class="at">--basis</span> s <span class="at">--exponents</span> 0.30</span>
+<span id="cb2-5"><a href="#cb2-5" aria-hidden="true" tabindex="-1"></a><span class="ex">python</span> <span class="at">-m</span> unittest discover <span class="at">-s</span> tests <span class="at">-v</span></span></code></pre></div>
+<p>The tests in <a href="tests/test_hf_v1_integrals.py">tests/test_hf_v1_integrals.py</a> compare scalar integrals with closed forms, center derivatives, symmetry identities, and translation invariance. They also compare every entry of the symmetry-filled tensor against direct evaluation for an off-center mixed s/p/d basis, count unique evaluations, and compare resulting Fock matrices and energies. One-electron tests compare the mirrored overlap, kinetic, and per-nucleus attraction matrices against full evaluation in an off-center mixed s/p/d basis, and verify the reduced number of scalar calls. <a href="tests/test_hf_v1_scf.py">tests/test_hf_v1_scf.py</a> checks electron counts, orbital orthonormality, density/energy consistency, Slater–Condon agreement, convergence behavior, invalid inputs, and the example basis construction. The three-exponent <code>s</code>, <code>sp</code>, and <code>spd</code> configurations have 6, 24, and 60 spatial functions, respectively; tests check their overlap matrices without running a full 60-function ERI calculation.</p>
+<p><a href="tests/test_hf_v1_handlers.py">Handler tests</a> check species setup, reuse of integrals across guesses, exclusion of failed results, and rotational units.</p></main>
+  </div>
+  <script>
+    // Native MathML is already present; no network is needed for the equations.
+    for (const [selector, className] of [["main table", "table-scroll"], ["math[display='block']", "equation"]]) {
+      for (const element of document.querySelectorAll(selector)) {
+        const wrapper = document.createElement("div");
+        wrapper.className = className;
+        element.replaceWith(wrapper);
+        wrapper.append(element);
+      }
+    }
+    const diagrams = Array.from(document.querySelectorAll("pre.mermaid"));
+    for (const diagram of diagrams) diagram.textContent = diagram.textContent.trim();
+    function diagramFallback() {
+      for (const diagram of diagrams) {
+        const note = document.createElement("p");
+        note.className = "diagram-note";
+        note.textContent = "The diagram renderer could not load. Connect to the internet and reload to render the source below.";
+        diagram.before(note);
+      }
+    }
+    const renderer = document.createElement("script");
+    renderer.src = "https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.min.js";
+    renderer.onload = async () => {
+      try {
+        mermaid.initialize({startOnLoad: false, theme: "neutral", securityLevel: "strict", fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"});
+        await mermaid.run({nodes: diagrams});
+      } catch (error) {
+        diagramFallback();
+      }
+    };
+    renderer.onerror = diagramFallback;
+    if (diagrams.length) document.body.append(renderer);
+  </script>
+</body>
+</html>

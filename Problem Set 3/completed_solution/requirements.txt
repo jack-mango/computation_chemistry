@@ -1,0 +1,5 @@
+numpy
+# Outer geometry/exponent optimizers and independent test references.
+scipy
+matplotlib
+jupyterlab

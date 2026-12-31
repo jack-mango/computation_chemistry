@@ -6,21 +6,17 @@ This repository follows the *Essentials of Computational Chemistry* textbook and
 
 The assignments in this repository are designed to teach the user about computational chemistry through a sequence of guided problems and coding exercises.
 
-## Current Assignment
+## Current Assignments
 
-Assignment 1 is the only implemented assignment so far. It focuses on Gaussian-type orbitals and basis sets, including how Gaussian basis functions are used to approximate atomic wavefunctions.
+Assignment 1 focuses on Gaussian-type orbitals and basis sets, including how Gaussian basis functions are used to approximate atomic wavefunctions.
+
+Assignment 2 extends the Gaussian matrix-element work to two-electron wavefunctions, helium, exchange, and the general n-electron Slater--Condon structure.
+
+[Assignment 3](<Problem Set 3/README.md>) develops `hf_v1` from the HW2 matrix elements, then uses it in a combined notebook to study molecular hydrogen’s potential-energy curve, bond length, and rotational constant and to optimize three Gaussian exponents for helium.
 
 ## Planned Assignments
 
 The future assignments listed below have not been implemented yet.
-
-### Assignment 2
-
-Assignment 2 will introduce Slater-type orbitals and guide the student through calculations for helium.
-
-### Assignment 3
-
-Assignment 3 will focus on molecular hydrogen. The student will calculate quantities such as bond length, rotational constants, and vibrational constants.
 
 ### Assignment 4
 

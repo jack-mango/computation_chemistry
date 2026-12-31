@@ -1,0 +1,309 @@
+\documentclass[11pt]{article}
+
+\usepackage[margin=0.85in]{geometry}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage{microtype}
+\usepackage{amsmath,amssymb,bm,mathtools}
+\usepackage{booktabs,tabularx,array}
+\usepackage{physics}
+\usepackage{enumitem}
+\usepackage{xcolor}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{listings}
+\usepackage{hyperref}
+
+\definecolor{navy}{HTML}{19324D}
+\definecolor{teal}{HTML}{2B6F73}
+\definecolor{lightgray}{HTML}{F3F5F7}
+\definecolor{darkgray}{HTML}{3D4650}
+
+\hypersetup{
+  colorlinks=true,
+  linkcolor=navy,
+  urlcolor=teal,
+  pdftitle={Homework: Molecular Hydrogen and Helium},
+  pdfauthor={Jack Mango}
+}
+
+\pagestyle{fancy}
+\fancyhf{}
+\lhead{Learning Computational Chemistry}
+\rhead{Problem Set 3}
+\cfoot{\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\setlength{\headheight}{14pt}
+
+\titleformat{\section}{\Large\bfseries\color{navy}}{}{0pt}{}
+\titleformat{\subsection}{\large\bfseries\color{teal}}{}{0pt}{}
+\titlespacing*{\section}{0pt}{1.2em}{0.5em}
+\titlespacing*{\subsection}{0pt}{0.9em}{0.35em}
+
+\setlist[enumerate]{itemsep=0.45em, topsep=0.35em}
+\setlist[itemize]{itemsep=0.25em, topsep=0.25em}
+
+\newcommand{\lap}{\nabla^2}
+\newcommand{\Ham}{\hat H}
+\newcommand{\rr}{\bm r}
+\newcommand{\x}{\bm x}
+
+\newenvironment{contextbox}
+{\begin{center}\begin{minipage}{0.94\textwidth}\color{darkgray}\setlength{\parindent}{0pt}\vspace{0.25em}\hrule\vspace{0.55em}}
+{\vspace{0.45em}\hrule\vspace{0.2em}\end{minipage}\end{center}}
+
+\newenvironment{deliverablebox}
+{\begin{center}\begin{minipage}{0.94\textwidth}\setlength{\parindent}{0pt}\color{darkgray}\vspace{0.25em}\hrule\vspace{0.55em}}
+{\vspace{0.45em}\hrule\vspace{0.2em}\end{minipage}\end{center}}
+
+\begin{document}
+
+\begin{center}
+  {\LARGE\bfseries\color{navy} Problem Set 3: Molecular Hydrogen and Helium}\\[0.35em]
+  {\large Jack Mango}\\[0.15em]
+  {\normalsize Graduate Student, Harvard University}\\[0.15em]
+  {\normalsize \href{mailto:jackmango@g.harvard.edu}{jackmango@g.harvard.edu} \quad $\cdot$ \quad \href{https://github.com/jack-mango}{github.com/jack-mango}}\\[0.15em]
+  {\normalsize December 19, 2026}\\[0.5em]
+\end{center}
+
+\begin{contextbox}
+\textbf{Purpose.}
+Use the matrix elements and Slater--Condon rules from Problem Set 2 in the first version of an unrestricted Hartree--Fock solver, \texttt{hf\_v1}. Apply it to the molecular-hydrogen potential-energy curve and rotational constant, then optimize three Gaussian exponents for helium.
+\end{contextbox}
+
+\section*{Notation and conventions}
+Use atomic units and real orbital coefficients throughout. Spatial orbital kets
+$\ket{\chi_\mu}$ have coordinate representations
+$\chi_\mu(\rr)=\ip{\rr}{\chi_\mu}$.
+
+\section{Problems}
+\subsection*{Problem 1. \texttt{hf\_v1}: unrestricted Hartree--Fock}
+Use the integrals and Slater--Condon rules from Problem Set 2 to understand
+and verify the supplied unrestricted Hartree--Fock (UHF) implementation in
+\texttt{hf\_v1/}. Preserve this version; later problem sets will develop
+new versions of the solver. At fixed nuclear positions,
+choose $M$ linearly independent Gaussian basis kets $\ket{\chi_\mu}$ and
+hold their centers and exponents fixed during each calculation. Compute
+\[
+S_{\mu\nu}=\ip{\chi_\mu}{\chi_\nu},\qquad
+h_{\mu\nu}=\mel{\chi_\mu}{\hat h}{\chi_\nu},\qquad
+(\mu\nu|\lambda\kappa)
+=\mel{\chi_\mu\chi_\lambda}{r_{12}^{-1}}{\chi_\nu\chi_\kappa},
+\]
+where $\hat h$ contains the kinetic energy and attraction to all nuclei.
+Let $E_{\mathrm{NN}}$ be the fixed nuclear-repulsion energy.
+
+Specify the spin populations $N_\uparrow,N_\downarrow$ and orbital occupations
+$n_{p\sigma}\in\{0,1\}$, with $\sum_p n_{p\sigma}=N_\sigma$ and
+$N=N_\uparrow+N_\downarrow$. These occupations refer to the molecular
+spin-orbitals being optimized, not to individual Gaussian primitives or atoms.
+Their spatial distributions are determined by independent coefficient matrices:
+\[
+\ket{\psi_p^\sigma}=\sum_{\mu=1}^M C_{\mu p}^\sigma\ket{\chi_\mu},
+\qquad
+\ket{\varphi_{p\sigma}}=\ket{\psi_p^\sigma}\otimes\ket{\omega_\sigma},
+\qquad \sigma\in\{\uparrow,\downarrow\}.
+\]
+Build a single Slater determinant from the occupied spin-orbital kets.
+No spatial orbital, atomic charge, or local spin population is prescribed.
+Impose orthonormality within each spin sector,
+$(C^\sigma)^T S C^\sigma=\mathbf 1$, and define the spin density matrices
+\[
+P_{\mu\nu}^\sigma=\sum_{p=1}^M n_{p\sigma}
+C_{\mu p}^\sigma C_{\nu p}^\sigma,
+\qquad P=P^\uparrow+P^\downarrow.
+\]
+
+\begin{enumerate}[label=\textbf{1\alph*.}]
+  \item Use the diagonal Slater--Condon rule to express the electronic
+  energy in terms of $P^\uparrow$, $P^\downarrow$, $h$, and the
+  electron-repulsion integrals. Minimize it with respect to the occupied
+  orbital coefficients subject to orthonormality and show that the Fock
+  matrix is
+  \[
+  F_{\mu\nu}^\sigma=h_{\mu\nu}
+  +\sum_{\lambda,\kappa}P_{\lambda\kappa}(\mu\nu|\lambda\kappa)
+  -\sum_{\lambda,\kappa}P_{\lambda\kappa}^\sigma(\mu\lambda|\nu\kappa).
+  \]
+
+  \item Prove the total-energy expression
+  \[
+  E_{\mathrm{tot}}=E_{\mathrm{NN}}
+  +\frac12\sum_{\sigma}\sum_{\mu,\nu}
+  P_{\mu\nu}^\sigma\big(h_{\mu\nu}+F_{\mu\nu}^\sigma\big).
+  \]
+
+  \item The Gaussian basis is not generally orthonormal, so the
+  Hartree--Fock equations are a generalized eigenvalue problem,
+  \[
+  F^\sigma C^\sigma=S C^\sigma\varepsilon^\sigma,
+  \qquad (C^\sigma)^T S C^\sigma=\mathbf 1.
+  \]
+  Prove that $S$ is real symmetric and positive definite for linearly
+  independent basis kets, and hence invertible. Multiplying by $S^{-1}$
+  gives an ordinary eigenvalue problem,
+  \[
+  (S^{-1}F^\sigma)C^\sigma=C^\sigma\varepsilon^\sigma.
+  \]
+  Show that $S^{-1}F^\sigma$ is generally not symmetric, even though $S$
+  and $F^\sigma$ are real symmetric. We seek an equivalent eigenvalue problem for a Hermitian
+  matrix (real symmetric here), as those are generally more efficient to solve. We can later transform
+  the eigenvectors back to solve the original problem.
+
+  Using the eigendecomposition
+  $S=U s U^T$, where $U^T U=\mathbf 1$ and $s$ is diagonal,
+  find an invertible matrix $X$ in terms of $U$, $S$, and $s$ satisfying
+  $X^T S X=\mathbf 1$.
+  With $C^\sigma=X\widetilde C^\sigma$, prove that the
+  generalized eigenvalue problem becomes
+  \[
+  \widetilde F^\sigma\widetilde C^\sigma
+  =\widetilde C^\sigma\varepsilon^\sigma,
+  \qquad \widetilde F^\sigma=X^T F^\sigma X.
+  \]
+
+  \item Complete the \texttt{TODO}s in these functions in \path{hf_v1/scf.py}:
+  \texttt{orthogonalizer}, \texttt{solve\_orbitals},
+  \texttt{occupation\_numbers}, \texttt{density\_matrices}, and
+  \texttt{fock\_matrices}.
+  From the \texttt{Problem Set 3} directory, run
+  \begin{quote}
+    \texttt{python -m unittest discover -s tests -v}
+  \end{quote}
+  and ensure that all tests pass.
+
+\end{enumerate}
+
+
+\subsection*{Problem 2. Optimizing the Gaussian exponents for helium}
+Use the helium section of \texttt{hf\_v1.ipynb}.
+Place a nucleus with $Z=2$ at the origin
+and use exactly three normalized $s$-type Gaussian basis kets,
+\[
+\ip{\rr}{\chi_i}=\left(\frac{2\alpha_i}{\pi}\right)^{3/4}
+e^{-\alpha_i|\rr|^2},\qquad i=1,2,3.
+\]
+The three positive, distinct exponents are unknown variational parameters.
+All basis centers remain at the nucleus, and there is no nuclear--nuclear
+repulsion energy.
+
+\begin{enumerate}[label=\textbf{2\alph*.}]
+  \item Run the helium calculation with $N_\uparrow=N_\downarrow=1$ and
+  vary all three exponents to minimize the UHF energy. Report the optimal
+  $(\alpha_1,\alpha_2,\alpha_3)$ in $a_0^{-2}$ and the corresponding
+  ground-state energy in hartree. This is the $1s^2\,{}^1S$ parahelium state.
+  For reference, the nonrelativistic ground-state energy for an infinitely
+  heavy nucleus is $E_0\approx-2.903724377\,E_h$.
+  \footnote{\href{https://www.nist.gov/system/files/documents/2017/05/09/hehy_ci.pdf}{High-precision helium ground-state calculation, Sims and Hagstrom}.}
+
+  \item A UHF determinant has a definite spin projection
+  $M_S=(N_\uparrow-N_\downarrow)/2$, but need not be an eigenket of
+  $\hat{\mathbf S}^{\,2}$. Suppose that $\ket a$ and $\ket b$ are spatial
+  eigenstates of the Fock matrix. The combined electronic state will be
+  \[
+  \ket{\Phi}=\frac{1}{\sqrt2}\left(
+  \ket a_1\ket b_2\ket{\uparrow\downarrow}
+  -\ket b_1\ket a_2\ket{\downarrow\uparrow}\right),
+  \]
+  Calculate $\langle\hat{\mathbf S}^{\,2}\rangle/\hbar^2$ for this state
+  and write your final answer in terms of coupled electron spins $\ket{S,\; M_S}$
+  Compare the cases $\ket a=\ket b$ and $\ip{a}{b}=0$.
+  Why does $M_S=0$ not guarantee a singlet? Check
+  \texttt{final\_result.spin\_squared} for part (a), which reports this
+  expectation value in units of $\hbar^2$.
+\end{enumerate}
+
+\subsection*{Problem 3. Molecular hydrogen with \texttt{hf\_v1}}
+Use the molecular-hydrogen section of \texttt{hf\_v1.ipynb} to calculate
+some properties of molecular hydrogen. The cells construct the basis,
+assemble the matrix elements, and call the supplied Hartree--Fock solver.
+We place two protons at
+$\mathbf A=-R\mathbf e_z/2$ and $\mathbf B=R\mathbf e_z/2$.
+On each atom, we include the Cartesian angular functions
+\[
+1;\qquad x,y,z,
+\]
+where coordinates in these polynomials are measured from that atom.
+We prescribe three radial exponents for each shell, shared by all Cartesian
+polynomial components within that shell and by both hydrogen atoms:
+\begin{center}
+\begin{tabular}{cccc}
+\toprule
+Shell & $\alpha_1\;(a_0^{-2})$ & $\alpha_2\;(a_0^{-2})$ & $\alpha_3\;(a_0^{-2})$ \\
+\midrule
+$s$ & 0.30 & 1.20 & 4.80 \\
+$p$ & 0.40 & 1.60 & 6.40 \\
+\bottomrule
+\end{tabular}
+\end{center}
+Thus $x$, $y$, and $z$ all use the same $p$-shell triple. Each component has
+three independent primitives; its exponents are specified by its shell.
+Keep all exponents fixed during this problem and move the centers with the
+nuclei. There are $2\times(1+3)\times3=24$ spatial basis functions.
+
+\begin{enumerate}[label=\textbf{3\alph*.}]
+  \item Run the molecular-hydrogen section of \texttt{hf\_v1.ipynb} to
+  determine the lowest converged UHF energy at a fixed separation
+  $R=1.4\,a_0$, with $N_\uparrow=N_\downarrow=1$.
+  This separation approximates the equilibrium bond length of ground-state
+  molecular hydrogen, $R_e\approx0.74144\,\text{\AA}\approx1.4011\,a_0$.
+  The ground electronic state is the spin singlet $X\,{}^1\Sigma_g^+$.
+  \footnote{\href{https://webbook.nist.gov/cgi/cbook.cgi?ID=C1333740\&Mask=1000}{NIST Chemistry WebBook: diatomic constants for hydrogen}.}
+  Report the electronic energy and the total energy, including the
+  nuclear repulsion $1/R$. Compare your total energy with the accurate
+  nonrelativistic Born--Oppenheimer reference at the same separation,
+  \[
+  E_{\mathrm{BO}}^{\mathrm{ref}}(1.4\,a_0)
+  \approx -1.174475714220\,E_h.
+  \]
+  This reference includes nuclear repulsion but excludes nuclear vibrational
+  and rotational energies.\footnote{J. S. Sims and S. A. Hagstrom,
+  \href{https://www.nist.gov/system/files/documents/2017/05/09/sims-h2.pdf}{\textit{J. Chem. Phys.} \textbf{124}, 094101 (2006)}.}
+  Comment on why your result disagrees with this value.
+
+  \item Estimate the vibrational constant of molecular hydrogen. Run the
+  cells under ``3b. Potential-energy curve and vibrational constant'' in
+  \texttt{hf\_v1.ipynb} to obtain the potential
+  \[
+  V(R)=E_{\mathrm{el},0}^{\mathrm{UHF}}(R)+\frac1R
+  \]
+  and its minimum $R_e$. Using atomic units for $V$, $R$, and the reduced
+  mass $\mu$, the harmonic vibrational constant in wavenumbers is
+  \[
+  \omega_e=(219474.63\,\mathrm{cm}^{-1})
+  \sqrt{\frac{V''(R_e)}{\mu}},
+  \qquad \mu=\frac{m_{\mathrm H}}{2}=918.575\quad\text{(atomic units)}.
+  \]
+  Estimate the curvature with the five-point central-difference formula,
+  \[
+  V''(R_e)\approx
+  \frac{-V(R_e+2h)+16V(R_e+h)-30V(R_e)+16V(R_e-h)-V(R_e-2h)}{12h^2}.
+  \]
+  Use \texttt{evaluate(R)} to obtain these energies. Choose a step size $h$,
+  estimate $\omega_e$, and check your result using $h/2$. Compare with
+  $\omega_e=4401.213\,\mathrm{cm}^{-1}$ from the
+  \href{https://webbook.nist.gov/cgi/cbook.cgi?ID=C1333740\&Mask=1000}{NIST Chemistry WebBook}.
+
+  \item Estimate the rotational constant of molecular hydrogen using
+  $R_e$ from part (b). Treat the molecule as two point masses separated by
+  $R_e$, with moment of inertia $I=\mu R_e^2$. In atomic units,
+  \[
+  \widetilde B_e=\frac{219474.63}{2\mu R_e^2}\,\mathrm{cm}^{-1},
+  \qquad \mu=918.575.
+  \]
+  Run the ``3c. Rotational constant'' cell in \texttt{hf\_v1.ipynb} and
+  compare your result with $\widetilde B_e=60.8530\,\mathrm{cm}^{-1}$ from the
+  \href{https://webbook.nist.gov/cgi/cbook.cgi?ID=C1333740\&Mask=1000}{NIST Chemistry WebBook}.
+  Neglecting vibrational averaging, $\widetilde B_0\approx\widetilde B_e$
+  estimates the constant in the ground vibrational state.
+
+  \item Now put both electrons in the up-spin sector
+  ($N_\uparrow=2$, $N_\downarrow=0$) and repeat the separation scan for
+  the lowest triplet state. Keep the same basis and plot the total energy,
+  including $1/R$, alongside the curve from part (b). Comment on the
+  absence of a bonding minimum in the triplet UHF curve. Why can the two
+  electrons no longer occupy the same spatial orbital, and how does this
+  change the bonding? What happens to the two curves as $R$ becomes large?
+\end{enumerate}
+
+\end{document}

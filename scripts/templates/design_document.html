@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>$pagetitle$</title>
+  <style>
+    :root { color-scheme: light; --ink: #243346; --muted: #607184; --accent: #226d76; --line: #dce4eb; }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body { margin: 0; background: #f4f7fa; color: var(--ink); font: 17px/1.7 -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif; }
+    a { color: var(--accent); text-underline-offset: .18em; }
+    a:hover { text-decoration-thickness: 2px; }
+    a:focus-visible, button:focus-visible { outline: 3px solid var(--accent); outline-offset: 4px; }
+    .layout { max-width: 1490px; margin: 0 auto; display: grid; grid-template-columns: 260px minmax(0, 1fr); gap: 36px; padding: 40px 32px; }
+    aside { position: sticky; top: 32px; align-self: start; max-height: calc(100vh - 64px); overflow: auto; font-size: 14px; }
+    .label { margin: 0 0 12px; color: var(--muted); font-size: 12px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; }
+    nav ul { padding-left: 15px; list-style: none; }
+    nav > ul { padding: 0; }
+    nav li { margin: 9px 0; }
+    nav a { text-decoration: none; }
+    .actions { display: flex; gap: 14px; align-items: center; margin-top: 24px; padding-top: 18px; border-top: 1px solid var(--line); }
+    button { color: var(--accent); background: white; border: 1px solid var(--line); border-radius: 6px; padding: 6px 10px; cursor: pointer; font: inherit; }
+    main { min-width: 0; background: white; border: 1px solid var(--line); border-radius: 12px; padding: 42px 48px; }
+    h1, h2, h3 { line-height: 1.25; letter-spacing: -.025em; scroll-margin-top: 30px; }
+    h1 { margin-top: 0; font-size: 2.15rem; }
+    h2 { margin-top: 3rem; padding-top: 1.2rem; border-top: 1px solid var(--line); font-size: 1.55rem; }
+    h3 { margin-top: 2.2rem; font-size: 1.2rem; color: var(--accent); }
+    p { margin: 1rem 0; }
+    li { margin: .45rem 0; }
+    code { font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace; font-size: .85em; background: #f0f4f7; padding: .12em .3em; border-radius: 3px; }
+    pre { overflow-x: auto; padding: 20px; background: #f5f8fa; border: 1px solid var(--line); border-radius: 8px; line-height: 1.6; }
+    pre code { padding: 0; background: transparent; font-size: 13px; }
+    div.sourceCode { margin: 1.5rem 0; }
+    div.sourceCode pre { margin: 0; }
+    .table-scroll { overflow-x: auto; margin: 1.5rem 0; }
+    table { width: 100%; border-collapse: collapse; font-size: .88rem; }
+    th, td { text-align: left; vertical-align: top; padding: 12px 14px; border-bottom: 1px solid var(--line); }
+    th { background: #edf3f7; font-weight: 650; }
+    tbody tr:nth-child(even) { background: #fafcfd; }
+    .equation { overflow-x: auto; padding: 1rem .1rem; margin: 1.4rem 0; }
+    math { font-size: 1.08em; }
+    pre.mermaid { background: white; text-align: center; }
+    .mermaid svg { height: auto; }
+    .diagram-note { color: var(--muted); font-size: .85rem; }
+    @media (max-width: 1000px) {
+      .layout { grid-template-columns: minmax(0, 1fr); padding: 20px 16px; gap: 20px; }
+      aside { position: static; max-height: none; }
+      nav { columns: 2; }
+      main { padding: 28px 24px; }
+    }
+    @media (max-width: 600px) {
+      body { font-size: 16px; }
+      nav { columns: 1; }
+      h1 { font-size: 1.8rem; }
+      main { padding: 24px 16px; }
+    }
+    @media print {
+      body { background: white; font-size: 11pt; }
+      .layout { display: block; padding: 0; }
+      aside { display: none; }
+      main { border: 0; padding: 0; }
+      h2, h3 { break-after: avoid; }
+      pre, .equation, table, .mermaid { break-inside: avoid; }
+      pre { white-space: pre-wrap; }
+      a { color: inherit; }
+    }
+$if(highlighting-css)$
+$highlighting-css$
+$endif$
+  </style>
+</head>
+<body>
+  <div class="layout">
+    <aside aria-label="Document navigation">
+      <p class="label">Problem Set 3 · Design notes</p>
+      <nav aria-label="Contents">$table-of-contents$</nav>
+      <div class="actions">
+        <a href="HF_V1_DESIGN.md">Markdown source</a>
+        <button type="button" onclick="window.print()">Print / PDF</button>
+      </div>
+    </aside>
+    <main>$body$</main>
+  </div>
+  <script>
+    // Native MathML is already present; no network is needed for the equations.
+    for (const [selector, className] of [["main table", "table-scroll"], ["math[display='block']", "equation"]]) {
+      for (const element of document.querySelectorAll(selector)) {
+        const wrapper = document.createElement("div");
+        wrapper.className = className;
+        element.replaceWith(wrapper);
+        wrapper.append(element);
+      }
+    }
+    const diagrams = Array.from(document.querySelectorAll("pre.mermaid"));
+    for (const diagram of diagrams) diagram.textContent = diagram.textContent.trim();
+    function diagramFallback() {
+      for (const diagram of diagrams) {
+        const note = document.createElement("p");
+        note.className = "diagram-note";
+        note.textContent = "The diagram renderer could not load. Connect to the internet and reload to render the source below.";
+        diagram.before(note);
+      }
+    }
+    const renderer = document.createElement("script");
+    renderer.src = "https://cdn.jsdelivr.net/npm/mermaid@11.12.0/dist/mermaid.min.js";
+    renderer.onload = async () => {
+      try {
+        mermaid.initialize({startOnLoad: false, theme: "neutral", securityLevel: "strict", fontFamily: "-apple-system, BlinkMacSystemFont, Segoe UI, sans-serif"});
+        await mermaid.run({nodes: diagrams});
+      } catch (error) {
+        diagramFallback();
+      }
+    };
+    renderer.onerror = diagramFallback;
+    if (diagrams.length) document.body.append(renderer);
+  </script>
+</body>
+</html>
